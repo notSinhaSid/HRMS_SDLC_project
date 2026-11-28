@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Exceptions\AlreadyCheckedOutException;
+use App\Exceptions\NotCheckedInException;
 use App\Models\Attendance;
 use App\Models\Employee;
 
@@ -15,6 +17,23 @@ class AttendanceService
             'check_in_time' => $now,
         ]);
         $attendance->save();
+
+        return $attendance;
+    }
+
+    public function checkOut(Employee $employee): Attendance
+    {
+        $now = now();
+        $query = $employee->attendances();
+        $attendance = $query->whereDate('work_date', $now->copy()->today('Asia/Kolkata')->toDateString())->first();
+        if (! $attendance) {
+            throw new NotCheckedInException;
+        } elseif ($attendance->check_out_time !== null) {
+            throw new AlreadyCheckedOutException;
+        }
+        $attendance->update([
+            'check_out_time' => $now,
+        ]);
 
         return $attendance;
     }
