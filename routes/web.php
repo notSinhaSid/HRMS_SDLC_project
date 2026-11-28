@@ -53,4 +53,5 @@ Route::middleware(['auth', NoCache::class, 'user-status-check', 'force-change-pa
 
     // attendance routes - check in
     Route::post('check-in', [AttendanceController::class, 'store'])->name('attendance.checkin')->middleware('has-employee');
+    Route::post('check-out', [AttendanceController::class, 'update'])->name('attendance.checkout')->middleware('has-employee');
 });
