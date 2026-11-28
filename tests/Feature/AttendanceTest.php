@@ -6,26 +6,27 @@ use App\Models\Employee;
 use App\Models\Role;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Carbon;
-use Override;
 use Tests\Concerns\CreateUsers;
 use Tests\TestCase;
 
 class AttendanceTest extends TestCase
 {
-    use RefreshDatabase, CreateUsers;
-    public function setUp(): void
+    use CreateUsers, RefreshDatabase;
+
+    protected function setUp(): void
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
     }
 
-    public function checkInMoment():Carbon {
+    public function checkInMoment(): Carbon
+    {
         return Carbon::parse('2026-11-27 20:30:00', 'UTC');
     }
 
-    public function test_employee_can_check_in_successfully(): void {
+    public function test_employee_can_check_in_successfully(): void
+    {
         $user = $this->makeUser(Role::EMPLOYEE);
         $row = Employee::factory()->create(['user_id' => $user->id]);
         $this->travelTo($this->checkInMoment());
@@ -37,7 +38,8 @@ class AttendanceTest extends TestCase
         $this->assertSame('2026-11-27 20:30:00', $attendance->check_in_time->toDateTimeString());
     }
 
-    public function test_second_check_in_a_day_is_prohibitted() : void {
+    public function test_second_check_in_a_day_is_prohibitted(): void
+    {
         $user = $this->makeUser(Role::EMPLOYEE);
         $row = Employee::factory()->create(['user_id' => $user->id]);
         $this->travelTo($this->checkInMoment());
@@ -52,12 +54,18 @@ class AttendanceTest extends TestCase
         $this->assertSame('2026-11-27 20:30:00', $attendance->check_in_time->toDateTimeString());
     }
 
-    public function test_user_with_no_employee_record_are_redirected_to_dashboard() : void {
+    public function test_user_with_no_employee_record_are_redirected_to_dashboard(): void
+    {
         $user = $this->makeUser(Role::EMPLOYEE);
         $this->travelTo($this->checkInMoment());
         $this->actingAs($user)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard')->assertSessionHasErrors(['message' => __('messages.attendance.no_employee_record')]);
-        
+
         $this->assertDatabaseEmpty('attendances');
     }
 
+    public function test_guest_are_redirected_to_login_page(): void
+    {
+        $this->post(route('attendance.checkin'))->assertRedirectToRoute('login');
+        $this->assertDatabaseEmpty('attendances');
+    }
 }
