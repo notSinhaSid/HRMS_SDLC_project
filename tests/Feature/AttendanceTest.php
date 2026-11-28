@@ -52,4 +52,12 @@ class AttendanceTest extends TestCase
         $this->assertSame('2026-11-27 20:30:00', $attendance->check_in_time->toDateTimeString());
     }
 
+    public function test_user_with_no_employee_record_are_redirected_to_dashboard() : void {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $this->travelTo($this->checkInMoment());
+        $this->actingAs($user)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard')->assertSessionHasErrors(['message' => __('messages.attendance.no_employee_record')]);
+        
+        $this->assertDatabaseEmpty('attendances');
+    }
+
 }
