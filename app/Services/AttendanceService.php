@@ -25,7 +25,7 @@ class AttendanceService
     {
         $now = now();
         $query = $employee->attendances();
-        $attendance = $query->whereDate('work_date', $now->copy()->today('Asia/Kolkata')->toDateString())->first();
+        $attendance = $query->whereDate('work_date', $now->copy()->timezone('Asia/Kolkata')->toDateString())->first();
         if (! $attendance) {
             throw new NotCheckedInException;
         } elseif ($attendance->check_out_time !== null) {
@@ -34,7 +34,6 @@ class AttendanceService
         $attendance->update([
             'check_out_time' => $now,
         ]);
-
         return $attendance;
     }
 }
