@@ -84,4 +84,20 @@ class AttendanceTest extends TestCase
         $this->assertSame('2026-11-28', $attendance->work_date->toDateString());
         $this->assertSame('2026-11-27 20:30:00', $attendance->check_in_time->toDateTimeString());
     }
+
+    public function test_check_in_on_next_IST_day_is_permitted(): void {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->travelTo($this->checkInMoment());
+        $this->actingAs($user)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard')->assertSessionHas(['status' => __('messages.attendance.check_in_success', ['time' => '02:00 AM'])]);
+        $this->travelTo(Carbon::parse('2026-11-28 20:30:00', 'UTC'));
+        $this->actingAs($user)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard')->assertSessionHas(['status' => __('messages.attendance.check_in_success', ['time' => '02:00 AM'])]);
+
+        $this->assertSame(2, $employee->attendances()->count());
+        $attendances = $employee->attendances()->orderBy('check_in_time')->get();
+        $this->assertSame('2026-11-27 20:30:00', $attendances[0]->check_in_time->toDateTimeString());
+        $this->assertSame('2026-11-28', $attendances[0]->work_date->toDateString());
+        $this->assertSame('2026-11-28 20:30:00', $attendances[1]->check_in_time->toDateTimeString());
+        $this->assertSame('2026-11-29', $attendances[1]->work_date->toDateString());
+    }
 }
