@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attendance;
+use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\Role;
 use Database\Seeders\DatabaseSeeder;
@@ -85,7 +87,8 @@ class AttendanceTest extends TestCase
         $this->assertSame('2026-11-27 20:30:00', $attendance->check_in_time->toDateTimeString());
     }
 
-    public function test_check_in_on_next_IST_day_is_permitted(): void {
+    public function test_check_in_on_next_is_t_day_is_permitted(): void
+    {
         $user = $this->makeUser(Role::EMPLOYEE);
         $employee = Employee::factory()->create(['user_id' => $user->id]);
         $this->travelTo($this->checkInMoment());
@@ -99,5 +102,24 @@ class AttendanceTest extends TestCase
         $this->assertSame('2026-11-28', $attendances[0]->work_date->toDateString());
         $this->assertSame('2026-11-28 20:30:00', $attendances[1]->check_in_time->toDateTimeString());
         $this->assertSame('2026-11-29', $attendances[1]->work_date->toDateString());
+    }
+
+    public function test_audit_records_on_successful_check_ins(): void
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->travelTo($this->checkInMoment());
+        $this->actingAs($user)->post(route('attendance.checkin'))
+            ->assertRedirectToRoute('dashboard')
+            ->assertSessionHas(['status' => __('messages.attendance.check_in_success', ['time' => '02:00 AM'])]);
+
+        $record = $employee->attendances()->firstOrFail();
+        $query = AuditLog::where('auditable_type', Attendance::class)->where('auditable_id', $record->id);
+        $log = $query->firstOrFail();
+        $this->assertSame(1, $query->count());
+        $this->assertSame('2026-11-27 20:30:00', $log->new_values['check_in_time']);
+        $this->assertSame('2026-11-28 00:00:00', $log->new_values['work_date']);
+        $this->assertSame($user->id, $log->user_id);
+        $this->assertSame('created', $log->action);
     }
 }
