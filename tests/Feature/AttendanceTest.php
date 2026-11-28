@@ -68,4 +68,20 @@ class AttendanceTest extends TestCase
         $this->post(route('attendance.checkin'))->assertRedirectToRoute('login');
         $this->assertDatabaseEmpty('attendances');
     }
+
+    public function test_manual_check_in_time_is_ignored(): void
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->travelTo($this->checkInMoment());
+        $this->actingAs($user)->post(route('attendance.checkin'), [
+            'check_in_time' => '2026-11-28 21:00:00',
+            'work_date' => '2027-01-02',
+        ])->assertRedirectToRoute('dashboard');
+        $this->assertSame(1, $employee->attendances()->count());
+        $attendance = $employee->attendances()->firstOrFail();
+
+        $this->assertSame('2026-11-28', $attendance->work_date->toDateString());
+        $this->assertSame('2026-11-27 20:30:00', $attendance->check_in_time->toDateTimeString());
+    }
 }
