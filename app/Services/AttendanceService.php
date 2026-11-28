@@ -34,6 +34,7 @@ class AttendanceService
         $attendance->update([
             'check_out_time' => $now,
         ]);
+
         return $attendance;
     }
 }
