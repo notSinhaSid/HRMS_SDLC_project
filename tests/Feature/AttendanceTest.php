@@ -175,4 +175,28 @@ class AttendanceTest extends TestCase
         $query = AuditLog::where('auditable_type', Attendance::class)->exists();
         $this->assertFalse($query);
     }
+
+    public function test_second_check_out_for_a_day_is_rejected(): void
+    {
+        $this->makeUser(Role::EMPLOYEE);
+        $user = $this->makeUser(Role::EMPLOYEE, ['email' => 'ruben@hrms.com']);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->travelTo($this->officeCheckInTime());
+        $this->actingAs($user)->post(route('attendance.checkin'));
+        $this->travelTo($this->officeCheckOutTime());
+        $this->actingAs($user)->from(route('dashboard'))->post(route('attendance.checkout'))->assertRedirectToRoute('dashboard')
+            ->assertSessionHas(['status' => __('messages.attendance.check_out_success', ['time' => '06:30 PM'])]);
+        $this->travelTo($this->officeCheckOutTime()->addHours(2));
+        $this->actingAs($user)->from(route('dashboard'))->post(route('attendance.checkout'))->assertRedirectToRoute('dashboard')
+            ->assertSessionHasErrors(['message' => __('messages.attendance.already_checked_out')]);
+
+        $attendance = $employee->attendances()->firstOrFail();
+        $this->assertSame('2026-11-28 13:00:00', $attendance->check_out_time->toDateTimeString());
+
+        $this->assertSame(1, $employee->attendances()->count());
+        $query = AuditLog::where('auditable_type', Attendance::class)->where('auditable_id', $attendance->id);
+        $updatedLogs = $query->where('action', 'updated');
+        $this->assertSame(1, $updatedLogs->count());
+
+    }
 }
