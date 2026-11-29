@@ -158,8 +158,21 @@ class AttendanceTest extends TestCase
 
         $query = AuditLog::where('auditable_type', Attendance::class)->where('auditable_id', $attendance->id);
         $this->assertSame(2, $query->count());
-        $log = $query->where('action','updated')->firstOrFail();
+        $log = $query->where('action', 'updated')->firstOrFail();
         $this->assertSame('updated', $log->action);
         $this->assertSame($user->id, $log->user_id);
+    }
+
+    public function test_check_out_without_check_in_is_prohibited(): void
+    {
+        $this->makeUser(Role::EMPLOYEE);
+        $user = $this->makeUser(Role::EMPLOYEE, ['email' => 'person2@hrms.com']);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->travelTo($this->officeCheckOutTime());
+        $this->actingAs($user)->from(route('dashboard'))->post(route('attendance.checkout'))
+            ->assertRedirectToRoute('dashboard')->assertSessionHasErrors(['message' => __('messages.attendance.not_checked_in')]);
+        $this->assertDatabaseEmpty('attendances');
+        $query = AuditLog::where('auditable_type', Attendance::class)->exists();
+        $this->assertFalse($query);
     }
 }
