@@ -27,6 +27,16 @@ class AttendanceTest extends TestCase
         return Carbon::parse('2026-11-27 20:30:00', 'UTC');
     }
 
+    private function officeCheckInTime(): Carbon
+    {
+        return Carbon::parse('2026-11-28 03:00', 'UTC');
+    }
+
+    private function officeCheckOutTime(): Carbon
+    {
+        return $this->officeCheckInTime()->addHours(10);
+    }
+
     public function test_employee_can_check_in_successfully(): void
     {
         $user = $this->makeUser(Role::EMPLOYEE);
@@ -121,5 +131,35 @@ class AttendanceTest extends TestCase
         $this->assertSame('2026-11-28 00:00:00', $log->new_values['work_date']);
         $this->assertSame($user->id, $log->user_id);
         $this->assertSame('created', $log->action);
+    }
+
+    // ------------------- Check-out test starts here -------------------------------------
+
+    public function test_employee_can_check_out_after_check_in(): void
+    {
+        $user_before = $this->makeUser(Role::EMPLOYEE, ['email' => 'temp@hrms.com']);
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->travelTo($this->officeCheckInTime());
+        $this->actingAs($user)->post(route('attendance.checkin'))
+            ->assertRedirectToRoute('dashboard')->assertSessionHas(['status' => __('messages.attendance.check_in_success', ['time' => '08:30 AM'])]);
+
+        $this->travelTo($this->officeCheckOutTime());
+
+        $this->actingAs($user)->post(route('attendance.checkout'))->assertRedirectToRoute('dashboard')
+            ->assertSessionHas(['status' => __('messages.attendance.check_out_success', ['time' => '06:30 PM'])]);
+
+        $count = $employee->attendances()->count();
+        $this->assertSame(1, $count);
+        $attendance = $employee->attendances()->firstOrFail();
+        $this->assertSame('2026-11-28 03:00:00', $attendance->check_in_time->toDateTimeString());
+        $this->assertSame('2026-11-28 13:00:00', $attendance->check_out_time->toDateTimeString());
+        $this->assertSame('2026-11-28', $attendance->work_date->toDateString());
+
+        $query = AuditLog::where('auditable_type', Attendance::class)->where('auditable_id', $attendance->id);
+        $this->assertSame(2, $query->count());
+        $log = $query->where('action','updated')->firstOrFail();
+        $this->assertSame('updated', $log->action);
+        $this->assertSame($user->id, $log->user_id);
     }
 }
