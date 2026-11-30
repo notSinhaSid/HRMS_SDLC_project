@@ -24,8 +24,7 @@ class AttendanceService
     public function checkOut(Employee $employee): Attendance
     {
         $now = now();
-        $query = $employee->attendances();
-        $attendance = $query->whereDate('work_date', $now->copy()->timezone('Asia/Kolkata')->toDateString())->first();
+        $attendance = $this->todayAttendance($employee);
         if (! $attendance) {
             throw new NotCheckedInException;
         } elseif ($attendance->check_out_time !== null) {
@@ -34,6 +33,14 @@ class AttendanceService
         $attendance->update([
             'check_out_time' => $now,
         ]);
+
+        return $attendance;
+    }
+
+    public function todayAttendance(Employee $employee): ?Attendance
+    {
+        $todayISTDate = now()->timezone('Asia/Kolkata')->toDateString();
+        $attendance = $employee->attendances()->whereDate('work_date', $todayISTDate)->first();
 
         return $attendance;
     }
