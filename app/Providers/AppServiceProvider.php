@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\Auth;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -42,7 +43,7 @@ class AppServiceProvider extends ServiceProvider
 
         // setup view composer
         View::composer('layouts.partials.attendance-modal', function ($view) {
-            $employee = auth()->user()->employee;
+            $employee = Auth::user()->employee;
             $attendance = app(AttendanceService::class)->todayAttendance($employee);
 
             $view->with('todayAttendance', $attendance);
