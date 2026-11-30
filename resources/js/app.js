@@ -28,3 +28,20 @@ document.querySelectorAll('[data-password-toggle]').forEach((button) => {
 
 // Enable Bootstrap tooltips: <span data-bs-toggle="tooltip" title="...">
 document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => new bootstrap.Tooltip(el));
+
+// add check-in / check-out digital clock
+const clock = document.getElementById('attendance-time');
+if(clock) {
+    const updateClock = () => {
+        const now = new Date();
+        clock.textContent = now.toLocaleTimeString('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true,
+        });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+}

@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Http\Controllers\Attendance;
+
+use App\Exceptions\AlreadyCheckedOutException;
+use App\Exceptions\NotCheckedInException;
+use App\Http\Controllers\Controller;
+use App\Services\AttendanceService;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Throwable;
+
+class AttendanceController extends Controller
+{
+    public function __construct(private AttendanceService $attendanceService) {}
+
+    public function store()
+    {
+        $employee = auth()->user()->employee;
+        try {
+            $attendance = $this->attendanceService->checkIn($employee);
+            $checkedInTime = $attendance->check_in_time->setTimezone('Asia/Kolkata')->format('h:i A');
+
+            return redirect()->route('dashboard')
+                ->with(['status' => __('messages.attendance.check_in_success', ['time' => $checkedInTime])]);
+        } catch (UniqueConstraintViolationException) {
+            return back()->withErrors(['message' => __('messages.attendance.already_checked_in')]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['message' => __('messages.attendance.check_in_failed')]);
+        }
+    }
+
+    public function update()
+    {
+        $employee = auth()->user()->employee;
+        try {
+            $attendance = $this->attendanceService->checkOut($employee);
+            $checkedOutTime = $attendance->check_out_time->setTimezone('Asia/Kolkata')->format('h:i A');
+
+            return redirect()->route('dashboard')->with(['status' => __('messages.attendance.check_out_success', ['time' => $checkedOutTime])]);
+        } catch (NotCheckedInException) {
+            return back()->withErrors(['message' => __('messages.attendance.not_checked_in')]);
+        } catch (AlreadyCheckedOutException) {
+            return back()->withErrors(['message' => __('messages.attendance.already_checked_out')]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['message' => __('messages.attendance.check_out_failed')]);
+        }
+    }
+}
