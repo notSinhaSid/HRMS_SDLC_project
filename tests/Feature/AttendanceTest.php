@@ -22,7 +22,7 @@ class AttendanceTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
-    public function checkInMoment(): Carbon
+    private function checkInMoment(): Carbon
     {
         return Carbon::parse('2026-11-27 20:30:00', 'UTC');
     }
@@ -137,7 +137,8 @@ class AttendanceTest extends TestCase
 
     public function test_employee_can_check_out_after_check_in(): void
     {
-        $user_before = $this->makeUser(Role::EMPLOYEE, ['email' => 'temp@hrms.com']);
+        // extra user so user id and employee id can differ
+        $this->makeUser(Role::EMPLOYEE, ['email' => 'temp@hrms.com']);
         $user = $this->makeUser(Role::EMPLOYEE);
         $employee = Employee::factory()->create(['user_id' => $user->id]);
         $this->travelTo($this->officeCheckInTime());
