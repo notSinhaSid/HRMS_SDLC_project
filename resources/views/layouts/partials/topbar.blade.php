@@ -11,6 +11,14 @@
         </div>
     </div>
 
+    @if (auth()->user()->employee)
+        <div>
+            <button type="button" class="btn btn-link" data-bs-toggle="modal" data-bs-target="#attendance-clock" aria-label="Attendance">
+                <i class="bi bi-clock"></i>
+            </button>
+        </div>
+    @endif
+
     <div class="dropdown">
         <button class="user-menu-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <x-avatar :name="auth()->user()->name" />
