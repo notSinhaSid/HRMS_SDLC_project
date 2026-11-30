@@ -200,4 +200,10 @@ class AttendanceTest extends TestCase
         $this->assertSame(1, $updatedLogs->count());
 
     }
+
+    public function test_user_without_employee_record_can_load_dashboard(): void
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $this->actingAs($user)->get(route('dashboard'))->assertOk();
+    }
 }
