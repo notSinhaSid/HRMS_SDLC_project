@@ -30,6 +30,10 @@
         </div>
     </div>
 
+    @if (auth()->user()->employee)
+        @include('layouts.partials.attendance-modal')
+    @endif
+
     @vite(['resources/js/app.js'])
 </body>
 </html>
