@@ -11,11 +11,13 @@
             <div class="modal-footer">
                 <form action="{{ route('attendance.checkin') }}" method="post">
                     @csrf
-                    <button type="submit" class="btn btn-outline-primary">Check-In</button>
+                    <button type="submit" class="btn btn-outline-primary" 
+                    @disabled($todayAttendance !== null)>Check-In</button>
                 </form>
                 <form action="{{ route('attendance.checkout') }}" method="post">
                     @csrf
-                    <button type="submit" class="btn btn-outline-danger">Check-Out</button>
+                    <button type="submit" class="btn btn-outline-danger" 
+                    @disabled($todayAttendance === null || $todayAttendance->check_out_time !== null)>Check-Out</button>
                 </form>
             </div>
         </div>
