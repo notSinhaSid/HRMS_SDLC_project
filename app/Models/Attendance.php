@@ -18,6 +18,7 @@ class Attendance extends Model
             'work_date' => 'date',
             'check_in_time' => 'datetime',
             'check_out_time' => 'datetime',
+            'is_late' => 'boolean',
         ];
     }
 
