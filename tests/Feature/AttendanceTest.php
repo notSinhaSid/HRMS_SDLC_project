@@ -230,6 +230,28 @@ class AttendanceTest extends TestCase
         $this->assertSame(AttendanceStatus::HalfDay, $attendance->status);
         $this->assertSame(false, $attendance->is_late);
         $this->assertSame(10, $attendance->worked_minutes);
+    }
+
+    public function test_login_at_grace_time_is_considered_as_not_late(): void {
+        $user1 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user1@hrms.com']);
+        $user2 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user2@hrms.com']);
+        $employee1 = Employee::factory()->create(['user_id' => $user1->id]);
+        $employee2 = Employee::factory()->create(['user_id' => $user2->id]);
+
+        $this->travelTo($this->officeCheckInTime()->addMinutes(45));
+        $this->actingAs($user1)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+        $this->travelTo($this->officeCheckInTime()->addMinutes(46));
+        $this->actingAs($user2)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+
+        $attendance1 = $employee1->attendances()->firstOrFail();
+        $this->assertSame('03:45:00', $attendance1->check_in_time->toTimeString());
+        $this->assertSame(AttendanceStatus::Present, $attendance1->status);
+        $this->assertSame(false, $attendance1->is_late);
+
+        $attendance2 = $employee2->attendances()->firstOrFail();
+        $this->assertSame('03:46:00', $attendance2->check_in_time->toTimeString());
+        $this->assertSame(AttendanceStatus::Present, $attendance2->status);
+        $this->assertSame(true, $attendance2->is_late);
 
     }
 }
