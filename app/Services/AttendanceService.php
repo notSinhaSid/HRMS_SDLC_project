@@ -41,15 +41,25 @@ class AttendanceService
     public function checkOut(Employee $employee): Attendance
     {
         $now = now();
+        $nowIST = $now->copy()->timezone(config('attendance.office_timezone'));
         $attendance = $this->todayAttendance($employee);
         if (! $attendance) {
             throw new NotCheckedInException;
         } elseif ($attendance->check_out_time !== null) {
             throw new AlreadyCheckedOutException;
         }
-        $attendance->update([
+        $todayCheckInTime = $attendance->check_in_time;
+        $totalWorkedMinutes = (int) $todayCheckInTime->diffInMinutes($nowIST);
+
+        $attendance->forceFill([
             'check_out_time' => $now,
+            'worked_minutes' => $totalWorkedMinutes,
         ]);
+        if ($nowIST->lt($nowIST->copy()->setTimeFromTimeString(config('attendance.half_day_cutoff_time')))) {
+            $attendance->status = AttendanceStatus::HalfDay;
+        }
+
+        $attendance->save();
 
         return $attendance;
     }
