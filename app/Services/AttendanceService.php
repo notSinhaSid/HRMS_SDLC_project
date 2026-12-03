@@ -66,7 +66,7 @@ class AttendanceService
 
     public function todayAttendance(Employee $employee): ?Attendance
     {
-        $todayISTDate = now()->timezone('Asia/Kolkata')->toDateString();
+        $todayISTDate = now()->timezone(config('attendance.office_timezone'))->toDateString();
         $attendance = $employee->attendances()->whereDate('work_date', $todayISTDate)->first();
 
         return $attendance;
