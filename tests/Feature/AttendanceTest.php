@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AttendanceStatus;
 use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\Employee;
@@ -205,5 +206,30 @@ class AttendanceTest extends TestCase
     {
         $user = $this->makeUser(Role::EMPLOYEE);
         $this->actingAs($user)->get(route('dashboard'))->assertOk();
+    }
+
+    // These are test with status, is_late and half_day addtions
+    public function test_check_out_after_check_in_before_half_day_sets_status_to_half_day(): void
+    {
+        $this->makeUser(Role::EMPLOYEE);
+        $user = $this->makeUser(Role::EMPLOYEE, ['email' => 'user.employee@hrms.com']);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->travelTo($this->officeCheckInTime());
+        $this->actingAs($user)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+        $attendance = $employee->attendances()->whereDate('work_date',
+            now()->copy()->timezone(config('attendance.office_timezone'))->toDateString())
+            ->firstOrFail();
+        $this->assertSame('03:00:00', $attendance->check_in_time->toTimeString());
+        $this->assertSame(AttendanceStatus::Present, $attendance->status);
+        $this->assertSame(false, $attendance->is_late);
+
+        $this->travelTo($this->officeCheckInTime()->addMinutes(10));
+        $this->actingAs($user)->post(route('attendance.checkout'))->assertRedirectToRoute('dashboard');
+        $attendance->refresh();
+        $this->assertSame('03:10:00', $attendance->check_out_time->toTimeString());
+        $this->assertSame(AttendanceStatus::HalfDay, $attendance->status);
+        $this->assertSame(false, $attendance->is_late);
+        $this->assertSame(10, $attendance->worked_minutes);
+
     }
 }
