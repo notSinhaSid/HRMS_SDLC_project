@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AttendanceStatus;
 use App\Exceptions\AlreadyCheckedOutException;
 use App\Exceptions\NotCheckedInException;
 use App\Models\Attendance;
@@ -12,9 +13,25 @@ class AttendanceService
     public function checkIn(Employee $employee): Attendance
     {
         $now = now();
+        $nowIST = $now->copy()->timezone(config('attendance.office_timezone'));
+        $totalAllowedLateTime = $nowIST->copy()
+            ->setTimeFromTimeString(config('attendance.office_start_time'))
+            ->addMinutes(config('attendance.late_grace_minutes'));
+        if ($nowIST->lte($totalAllowedLateTime)) {
+            $status = AttendanceStatus::Present;
+            $is_late = false;
+        } elseif ($nowIST->lt($nowIST->copy()->setTimeFromTimeString(config('attendance.half_day_cutoff_time')))) {
+            $status = AttendanceStatus::Present;
+            $is_late = true;
+        } else {
+            $status = AttendanceStatus::HalfDay;
+            $is_late = true;
+        }
         $attendance = $employee->attendances()->make()->forceFill([
-            'work_date' => $now->copy()->timezone('Asia/Kolkata')->toDateString(),
+            'work_date' => $nowIST->toDateString(),
             'check_in_time' => $now,
+            'status' => $status,
+            'is_late' => $is_late,
         ]);
         $attendance->save();
 
