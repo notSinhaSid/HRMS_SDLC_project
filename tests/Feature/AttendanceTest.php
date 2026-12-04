@@ -232,7 +232,8 @@ class AttendanceTest extends TestCase
         $this->assertSame(10, $attendance->worked_minutes);
     }
 
-    public function test_login_at_grace_time_is_considered_as_not_late(): void {
+    public function test_login_at_grace_time_is_considered_as_not_late(): void
+    {
         $user1 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user1@hrms.com']);
         $user2 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user2@hrms.com']);
         $employee1 = Employee::factory()->create(['user_id' => $user1->id]);
@@ -253,5 +254,28 @@ class AttendanceTest extends TestCase
         $this->assertSame(AttendanceStatus::Present, $attendance2->status);
         $this->assertSame(true, $attendance2->is_late);
 
+    }
+
+    public function test_check_in_at_exactly_at_half_day_time_is_marked_half_day(): void
+    {
+        $user1 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user1@hrms.com']);
+        $user2 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user2@hrms.com']);
+        $employee1 = Employee::factory()->create(['user_id' => $user1->id]);
+        $employee2 = Employee::factory()->create(['user_id' => $user2->id]);
+
+        $this->travelTo($this->officeCheckInTime()->addMinutes(269));
+        $this->actingAs($user1)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+        $this->travelTo($this->officeCheckInTime()->addMinutes(270));
+        $this->actingAs($user2)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+
+        $attendance1 = $employee1->attendances()->firstOrFail();
+        $this->assertSame('07:29:00', $attendance1->check_in_time->toTimeString());
+        $this->assertSame(AttendanceStatus::Present, $attendance1->status);
+        $this->assertSame(true, $attendance1->is_late);
+
+        $attendance2 = $employee2->attendances()->firstOrFail();
+        $this->assertSame('07:30:00', $attendance2->check_in_time->toTimeString());
+        $this->assertSame(AttendanceStatus::HalfDay, $attendance2->status);
+        $this->assertSame(true, $attendance2->is_late);
     }
 }
