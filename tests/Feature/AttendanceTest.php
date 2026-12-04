@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AttendanceStatus;
 use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\Employee;
@@ -205,5 +206,76 @@ class AttendanceTest extends TestCase
     {
         $user = $this->makeUser(Role::EMPLOYEE);
         $this->actingAs($user)->get(route('dashboard'))->assertOk();
+    }
+
+    // These are test with status, is_late and half_day addtions
+    public function test_check_out_after_check_in_before_half_day_sets_status_to_half_day(): void
+    {
+        $this->makeUser(Role::EMPLOYEE);
+        $user = $this->makeUser(Role::EMPLOYEE, ['email' => 'user.employee@hrms.com']);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->travelTo($this->officeCheckInTime());
+        $this->actingAs($user)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+        $attendance = $employee->attendances()->whereDate('work_date',
+            now()->copy()->timezone(config('attendance.office_timezone'))->toDateString())
+            ->firstOrFail();
+        $this->assertSame('03:00:00', $attendance->check_in_time->toTimeString());
+        $this->assertSame(AttendanceStatus::Present, $attendance->status);
+        $this->assertSame(false, $attendance->is_late);
+
+        $this->travelTo($this->officeCheckInTime()->addMinutes(10));
+        $this->actingAs($user)->post(route('attendance.checkout'))->assertRedirectToRoute('dashboard');
+        $attendance->refresh();
+        $this->assertSame('03:10:00', $attendance->check_out_time->toTimeString());
+        $this->assertSame(AttendanceStatus::HalfDay, $attendance->status);
+        $this->assertSame(false, $attendance->is_late);
+        $this->assertSame(10, $attendance->worked_minutes);
+    }
+
+    public function test_login_at_grace_time_is_considered_as_not_late(): void
+    {
+        $user1 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user1@hrms.com']);
+        $user2 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user2@hrms.com']);
+        $employee1 = Employee::factory()->create(['user_id' => $user1->id]);
+        $employee2 = Employee::factory()->create(['user_id' => $user2->id]);
+
+        $this->travelTo($this->officeCheckInTime()->addMinutes(45));
+        $this->actingAs($user1)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+        $this->travelTo($this->officeCheckInTime()->addMinutes(46));
+        $this->actingAs($user2)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+
+        $attendance1 = $employee1->attendances()->firstOrFail();
+        $this->assertSame('03:45:00', $attendance1->check_in_time->toTimeString());
+        $this->assertSame(AttendanceStatus::Present, $attendance1->status);
+        $this->assertSame(false, $attendance1->is_late);
+
+        $attendance2 = $employee2->attendances()->firstOrFail();
+        $this->assertSame('03:46:00', $attendance2->check_in_time->toTimeString());
+        $this->assertSame(AttendanceStatus::Present, $attendance2->status);
+        $this->assertSame(true, $attendance2->is_late);
+
+    }
+
+    public function test_check_in_at_exactly_at_half_day_time_is_marked_half_day(): void
+    {
+        $user1 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user1@hrms.com']);
+        $user2 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user2@hrms.com']);
+        $employee1 = Employee::factory()->create(['user_id' => $user1->id]);
+        $employee2 = Employee::factory()->create(['user_id' => $user2->id]);
+
+        $this->travelTo($this->officeCheckInTime()->addMinutes(269));
+        $this->actingAs($user1)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+        $this->travelTo($this->officeCheckInTime()->addMinutes(270));
+        $this->actingAs($user2)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+
+        $attendance1 = $employee1->attendances()->firstOrFail();
+        $this->assertSame('07:29:00', $attendance1->check_in_time->toTimeString());
+        $this->assertSame(AttendanceStatus::Present, $attendance1->status);
+        $this->assertSame(true, $attendance1->is_late);
+
+        $attendance2 = $employee2->attendances()->firstOrFail();
+        $this->assertSame('07:30:00', $attendance2->check_in_time->toTimeString());
+        $this->assertSame(AttendanceStatus::HalfDay, $attendance2->status);
+        $this->assertSame(true, $attendance2->is_late);
     }
 }
