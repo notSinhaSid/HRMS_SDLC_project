@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Attendance\AttendanceController;
+use App\Http\Controllers\Attendance\AttendanceCorrectionController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Department\DepartmentController;
@@ -54,4 +55,8 @@ Route::middleware(['auth', NoCache::class, 'user-status-check', 'force-change-pa
     // attendance routes - check in
     Route::post('check-in', [AttendanceController::class, 'store'])->name('attendance.checkin')->middleware('has-employee');
     Route::post('check-out', [AttendanceController::class, 'update'])->name('attendance.checkout')->middleware('has-employee');
+
+    // attendance-correction routes
+    Route::post('attendance/{attendance}/corrections', [AttendanceCorrectionController::class, 'store'])
+        ->middleware(['has-employee'])->name('attendance.corrections.store');
 });
