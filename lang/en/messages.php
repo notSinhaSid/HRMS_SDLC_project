@@ -40,4 +40,9 @@ return [
         'not_checked_in' => 'No check-in found for today.',
         'already_checked_out' => 'Already checked out.',
     ],
+    'attendance_corrections' => [
+        'request_submit_success' => 'Correction request submitted successfully.',
+        'request_pending_found' => 'Pending request found. Contact HR for request status.',
+        'request_submit_failed' => 'Failed to submit request. Try again.',
+    ],
 ];
