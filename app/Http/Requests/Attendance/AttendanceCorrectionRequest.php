@@ -26,7 +26,7 @@ class AttendanceCorrectionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'requested_check_in_time' => ['required_without:requested_cbeck_out_time', 'date', 'nullable'],
+            'requested_check_in_time' => ['required_without:requested_check_out_time', 'date', 'nullable'],
             'requested_check_out_time' => ['required_without:requested_check_in_time', 'date', 'nullable'],
             'reason' => ['required', 'string', 'max:100'],
         ];
