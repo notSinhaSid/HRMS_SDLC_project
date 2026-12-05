@@ -33,6 +33,7 @@ class AttendanceCorrectionController extends Controller
             return back()->withInput()->withErrors(['message' => __('messages.attendance_corrections.request_pending_found')]);
         } catch (\Throwable $e) {
             report($e);
+
             return back()->withInput()->withErrors(['message' => __('messages.attendance_corrections.request_submit_failed')]);
         }
     }
