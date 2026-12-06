@@ -14,8 +14,8 @@ class RolePermissionSeeder extends Seeder
     public function run(): void
     {
         $map = [
-            Role::HR => [...Permission::employee(), ...Permission::department(), ...Permission::designation()],
-            Role::MANAGER => [],
+            Role::HR => [...Permission::employee(), ...Permission::department(), ...Permission::designation(), ...Permission::attendanceCorrection()],
+            Role::MANAGER => [...Permission::attendanceCorrection()],
             Role::EMPLOYEE => [],
         ];
 
