@@ -102,4 +102,21 @@ class AttendanceCorrectionTest extends TestCase
         $this->assertDatabaseCount('attendance_corrections', 2);
         $this->assertDatabaseHas('attendance_corrections', ['reason' => 'Did you approve the first one or not?']);
     }
+
+    public function test_correction_request_without_check_in_or_check_out_is_rejected(): void
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->travelTo($this->officeCheckInTime());
+        $this->actingAs($user)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+        $this->travelTo($this->officeCheckOutTime());
+        $this->actingAs($user)->post(route('attendance.checkout'))->assertRedirectToRoute('dashboard');
+        $attendance = $employee->attendances()->firstOrFail();
+
+        $this->actingAs($user)->from(route('dashboard'))->post(route('attendance.corrections.store', $attendance), [
+            'reason' => 'Had a bit of overload to deal with',
+        ])->assertSessionHasErrors(['requested_check_in_time', 'requested_check_out_time']);
+
+        $this->assertDatabaseCount('attendance_corrections', 0);
+    }
 }
