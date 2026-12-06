@@ -59,7 +59,8 @@ class Permission extends Model
         ];
     }
 
-    public static function attendanceCorrection(): array {
+    public static function attendanceCorrection(): array
+    {
         return [
             self::ATTENDANCE_CORRECTION_VIEW,
             self::ATTENDANCE_CORRECTION_UPDATE,
