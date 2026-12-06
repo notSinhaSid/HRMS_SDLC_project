@@ -59,4 +59,8 @@ Route::middleware(['auth', NoCache::class, 'user-status-check', 'force-change-pa
     // attendance-correction routes
     Route::post('attendance/{attendance}/corrections', [AttendanceCorrectionController::class, 'store'])
         ->middleware(['has-employee'])->name('attendance.corrections.store');
+    Route::get('attendance/review', [AttendanceCorrectionController::class, 'index'])
+        ->name('attendance.correction.index')->middleware(['has-employee', 'can:attendance.corrections.view']);
+    Route::patch('attendance/review/{correction}', [AttendanceCorrectionController::class, 'update'])
+        ->name('attendance.corrections.update')->middleware(['has-employee', 'can:attendance.corrections.update']);
 });
