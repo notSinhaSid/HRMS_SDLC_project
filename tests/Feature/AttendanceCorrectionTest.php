@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CorrectionStatus;
 use App\Models\Employee;
 use App\Models\Role;
 use Carbon\Carbon;
@@ -72,5 +73,33 @@ class AttendanceCorrectionTest extends TestCase
 
         $this->assertDatabaseCount('attendance_corrections', 1);
         $this->assertDatabaseMissing('attendance_corrections', ['reason' => 'This is the second request check']);
+    }
+
+    public function test_a_new_request_is_allowed_after_previous_is_rejected(): void
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->travelTo($this->officeCheckInTime());
+        $this->actingAs($user)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+        $this->travelTo($this->officeCheckOutTime());
+        $this->actingAs($user)->post(route('attendance.checkout'))->assertRedirectToRoute('dashboard');
+        $attendance = $employee->attendances()->firstOrFail();
+
+        $this->actingAs($user)->post(route('attendance.corrections.store', $attendance), [
+            'reason' => 'Had a bit of overload to deal with',
+            'requested_check_out_time' => $this->officeCheckOutTime()->addMinutes(45)->toDateTimeString(),
+        ])->assertSessionHasNoErrors()->assertRedirectToRoute('dashboard');
+
+        $firstRequest = $attendance->corrections()->firstOrFail();
+        $firstRequest->forceFill(['status' => CorrectionStatus::Rejected]);
+        $firstRequest->save();
+
+        $this->actingAs($user)->post(route('attendance.corrections.store', $attendance), [
+            'reason' => 'Did you approve the first one or not?',
+            'requested_check_out_time' => $this->officeCheckOutTime()->addMinutes(65)->toDateTimeString(),
+        ])->assertSessionHasNoErrors()->assertRedirectToRoute('dashboard');
+        $this->assertSame(CorrectionStatus::Rejected, $firstRequest->refresh()->status);
+        $this->assertDatabaseCount('attendance_corrections', 2);
+        $this->assertDatabaseHas('attendance_corrections', ['reason' => 'Did you approve the first one or not?']);
     }
 }
