@@ -120,7 +120,8 @@ class AttendanceCorrectionTest extends TestCase
         $this->assertDatabaseCount('attendance_corrections', 0);
     }
 
-    public function test_request_for_correction_on_other_employee_record_is_forbidden(): void {
+    public function test_request_for_correction_on_other_employee_record_is_forbidden(): void
+    {
         $user1 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user1@hrms.com']);
         $user2 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user22@hrms.com']);
         $employee1 = Employee::factory()->create(['user_id' => $user1->id]);
@@ -137,5 +138,21 @@ class AttendanceCorrectionTest extends TestCase
         ])->assertForbidden();
 
         $this->assertDatabaseEmpty('attendance_corrections');
+    }
+
+    public function test_correction_request_with_just_check_in_time_is_accepted(): void
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->travelTo($this->officeCheckInTime());
+        $this->actingAs($user)->from(route('dashboard'))->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+
+        $attendance = $employee->attendances()->firstOrFail();
+        $this->actingAs($user)->from(route('dashboard'))->post(route('attendance.corrections.store', $attendance), [
+            'reason' => 'Checked-in a bit late today.',
+            'requested_check_in_time' => $this->officeCheckInTime()->addMinutes(75)->toDateTimeString(),
+        ])->assertRedirectToRoute('dashboard')->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('attendance_corrections',
+            ['attendance_id' => $attendance->id, 'reason' => 'Checked-in a bit late today.', 'status' => CorrectionStatus::Pending]);
     }
 }
