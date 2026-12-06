@@ -119,4 +119,23 @@ class AttendanceCorrectionTest extends TestCase
 
         $this->assertDatabaseCount('attendance_corrections', 0);
     }
+
+    public function test_request_for_correction_on_other_employee_record_is_forbidden(): void {
+        $user1 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user1@hrms.com']);
+        $user2 = $this->makeUser(Role::EMPLOYEE, ['email' => 'user22@hrms.com']);
+        $employee1 = Employee::factory()->create(['user_id' => $user1->id]);
+        $employee2 = Employee::factory()->create(['user_id' => $user2->id]);
+
+        $this->travelTo($this->officeCheckInTime());
+        $this->actingAs($user1)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+        $this->travelTo($this->officeCheckInTime()->addMinutes(5));
+        $this->actingAs($user2)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+        $attendance1 = $employee1->attendances()->firstOrFail();
+        $this->actingAs($user2)->from(route('dashboard'))->post(route('attendance.corrections.store', $attendance1), [
+            'reason' => 'Trying to change employee1 data here',
+            'requested_check_in_time' => $this->officeCheckInTime()->addMinutes(10)->toDateTimeString(),
+        ])->assertForbidden();
+
+        $this->assertDatabaseEmpty('attendance_corrections');
+    }
 }
