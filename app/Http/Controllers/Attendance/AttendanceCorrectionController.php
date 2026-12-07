@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Attendance;
 
+use App\Enums\CorrectionStatus;
 use App\Exceptions\RequestPendingFoundException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Attendance\AttendanceCorrectionRequest;
 use App\Models\Attendance;
+use App\Models\AttendanceCorrection;
 use App\Services\AttendanceCorrectionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class AttendanceCorrectionController extends Controller
 {
@@ -15,7 +18,20 @@ class AttendanceCorrectionController extends Controller
 
     public function index()
     {
-        //
+        $canViewAll = Auth::user()->can('attendance.correction.view.all');
+        $reviewer = Auth::user()->employee;
+        if (! $canViewAll && $reviewer->department_id === null) {
+            $corrections = collect();
+
+            return view('attendances.corrections.index', compact('corrections'));
+        }
+        $corrections = AttendanceCorrection::where('status', CorrectionStatus::Pending)
+            ->whereHas('attendance.employee', fn ($q) => $q
+                ->when(! $canViewAll, fn ($q) => $q->where('department_id', $reviewer->department_id))
+                ->where('id', '!=', $reviewer->id))
+            ->with('attendance.employee.user')->latest()->get();
+
+        return view('attendances.corrections.index', compact('corrections'));
     }
 
     public function create()
