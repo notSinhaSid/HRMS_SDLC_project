@@ -31,6 +31,8 @@ class Permission extends Model
 
     public const ATTENDANCE_CORRECTION_UPDATE = 'attendance.correction.update';
 
+    public const ATTENDANCE_VIEW_ALL_REQUEST = 'attendance.correction.view.all';
+
     public static function employee(): array
     {
         return [
@@ -63,6 +65,7 @@ class Permission extends Model
     {
         return [
             self::ATTENDANCE_CORRECTION_VIEW,
+            self::ATTENDANCE_VIEW_ALL_REQUEST,
             self::ATTENDANCE_CORRECTION_UPDATE,
         ];
     }
