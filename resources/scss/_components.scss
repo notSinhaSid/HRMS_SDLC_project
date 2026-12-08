@@ -347,6 +347,20 @@
     &.tile-rose { background: #fdeaee; color: #be123c; }
 }
 
+// Approve action: a deeper shade of the primary blue, so it stands apart from regular primary buttons.
+$approve: shade-color($primary, 25%);
+
+.btn-approve {
+    @include button-variant(
+        $approve,
+        $approve,
+        $hover-background: shade-color($approve, 15%),
+        $hover-border: shade-color($approve, 15%),
+        $active-background: shade-color($approve, 25%),
+        $active-border: shade-color($approve, 25%)
+    );
+}
+
 .info-list {
     margin: 0;
 
