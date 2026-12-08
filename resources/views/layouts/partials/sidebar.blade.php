@@ -20,7 +20,7 @@
             </li>
         </ul>
 
-        @canany(['employee.view', 'employee.create', 'department.view', 'designation.view'])
+        @canany(['employee.view', 'employee.create', 'department.view', 'designation.view', 'attendance.correction.view'])
             <div class="sidebar-section">Organization</div>
             <ul class="sidebar-nav">
                 @can('employee.view')
@@ -41,6 +41,13 @@
                     <li>
                         <a href="{{ route('designations.index') }}" class="nav-link {{ request()->routeIs('designations.*') ? 'active' : '' }}">
                             <i class="bi bi-person-badge"></i> Designations
+                        </a>
+                    </li>
+                @endcan
+                @can('attendance.correction.view')
+                    <li>
+                        <a href="{{ route('attendance.corrections.index') }}" class="nav-link {{ request()->routeIs('attendance.corrections.*') ? 'active' : '' }}">
+                            <i class="bi bi-calendar-check"></i> Attendance Corrections
                         </a>
                     </li>
                 @endcan
