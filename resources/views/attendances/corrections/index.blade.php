@@ -49,7 +49,17 @@
                                 <span class="status-pill is-muted">{{ $correction->status->name }}</span>
                             </td>
                             <td class="text-end text-nowrap">
-                                <!-- Approve/Reject buttons come with the update route. -->
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        data-bs-toggle="modal" data-bs-target="#attendance-review"
+                                        data-action="{{ route('attendance.corrections.update', $correction) }}"
+                                        data-name="{{ $employee->user->name }}"
+                                        data-email="{{ $employee->user->email }}"
+                                        data-work-date="{{ $correction->attendance->work_date->format('d M Y') }}"
+                                        data-check-in="{{ $correction->requested_check_in_time?->copy()->timezone($timezone)->format('d M, h:i A') ?? 'Not requested' }}"
+                                        data-check-out="{{ $correction->requested_check_out_time?->copy()->timezone($timezone)->format('d M, h:i A') ?? 'Not requested' }}"
+                                        data-reason="{{ $correction->reason }}">
+                                    <i class="bi bi-eye"></i> Review
+                                </button>
                             </td>
                         </tr>
                     @empty
@@ -65,4 +75,6 @@
             </table>
         </div>
     </div>
+
+    @include('layouts.partials.attendance-review-modal')
 @endsection
