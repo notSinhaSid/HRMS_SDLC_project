@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Attendance;
 
 use App\Enums\CorrectionStatus;
+use App\Exceptions\RequestAlreadyReviewedException;
 use App\Exceptions\RequestPendingFoundException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Attendance\AttendanceCorrectionRequest;
+use App\Http\Requests\Attendance\ReviewCorrectionRequest;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
 use App\Services\AttendanceCorrectionService;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class AttendanceCorrectionController extends Controller
@@ -59,25 +60,32 @@ class AttendanceCorrectionController extends Controller
         //
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(string $id)
     {
         //
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function update(ReviewCorrectionRequest $request, AttendanceCorrection $correction)
     {
-        //
+        try {
+            $correctionStatus = $this->attendanceCorrectionService->update($correction, CorrectionStatus::from($request->validated(['status'])), $request->user());
+            if ($correctionStatus->status === CorrectionStatus::Approved) {
+                return redirect()->route('attendance.corrections.index')
+                    ->with(['status' => __('messages.attendance_corrections.request_approved')]);
+            }
+
+            return redirect()->route('attendance.corrections.index')
+                ->with(['message' => __('messages.attendance_corrections.request_rejected')]);
+        } catch (RequestAlreadyReviewedException) {
+            return redirect()->route('attendance.corrections.index')
+                ->with(['status' => __('messages.attendance_corrections.request_already_reviewed')]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['message' => __('messages.attendance_corrections.request_resolve_failure')]);
+        }
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(string $id)
     {
         //
