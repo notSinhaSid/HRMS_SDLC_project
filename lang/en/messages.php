@@ -44,5 +44,9 @@ return [
         'request_submit_success' => 'Correction request submitted successfully.',
         'request_pending_found' => 'Pending request found. Contact HR for request status.',
         'request_submit_failed' => 'Failed to submit request. Try again.',
+        'request_approved' => 'Correction request has been approved.',
+        'request_rejected' => 'Correction request has been rejected.',
+        'request_already_reviewed' => 'No available request to review',
+        'request_resolve_failure' => 'Failed to resolve request. Try again.',
     ],
 ];
