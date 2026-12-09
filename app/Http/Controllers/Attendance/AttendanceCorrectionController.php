@@ -78,7 +78,7 @@ class AttendanceCorrectionController extends Controller
                 ->with(['message' => __('messages.attendance_corrections.request_rejected')]);
         } catch (RequestAlreadyReviewedException) {
             return redirect()->route('attendance.corrections.index')
-                ->with(['status' => __('messages.attendance_corrections.request_already_reviewed')]);
+                ->withErrors(['message' => __('messages.attendance_corrections.request_already_reviewed')]);
         } catch (\Throwable $e) {
             report($e);
 
