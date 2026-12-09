@@ -7,6 +7,7 @@ use App\Exceptions\NotCheckedInException;
 use App\Http\Controllers\Controller;
 use App\Services\AttendanceService;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 
 class AttendanceController extends Controller
@@ -15,7 +16,7 @@ class AttendanceController extends Controller
 
     public function store()
     {
-        $employee = auth()->user()->employee;
+        $employee = Auth::user()->employee;
         try {
             $attendance = $this->attendanceService->checkIn($employee);
             $checkedInTime = $attendance->check_in_time->setTimezone('Asia/Kolkata')->format('h:i A');
@@ -33,7 +34,7 @@ class AttendanceController extends Controller
 
     public function update()
     {
-        $employee = auth()->user()->employee;
+        $employee = Auth::user()->employee;
         try {
             $attendance = $this->attendanceService->checkOut($employee);
             $checkedOutTime = $attendance->check_out_time->setTimezone('Asia/Kolkata')->format('h:i A');
