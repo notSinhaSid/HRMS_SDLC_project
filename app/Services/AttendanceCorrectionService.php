@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 
 class AttendanceCorrectionService
 {
+    public function __construct(private AttendanceService $attendanceService) {}
+
     public function store(Attendance $attendance, array $data): AttendanceCorrection
     {
         if ($attendance->corrections()->where('status', CorrectionStatus::Pending)->exists()) {
@@ -33,7 +35,10 @@ class AttendanceCorrectionService
 
         return DB::transaction(function () use ($correction, $decision, $reviewer, $changes) {
             if ($decision === CorrectionStatus::Approved) {
-                $correction->attendance->update($changes);
+                $attendance = $correction->attendance;
+                $attendance->update($changes);
+                $values = $this->attendanceService->attendanceReCalculation($attendance->check_in_time, $attendance->check_out_time);
+                $attendance->forceFill($values)->save();
             }
 
             $correction->forceFill([
