@@ -79,4 +79,25 @@ class AttendanceCorrectionReviewTest extends TestCase
         $this->assertNull($freshCorrection->reviewed_at);
         $this->assertSame('2026-12-02 13:45:00', $freshAttendance->check_out_time->toDateTimeString());
     }
+
+    public function test_reviewer_gets_403_on_review_update_for_their_own_request(): void
+    {
+        $manager = $this->makeUser(Role::MANAGER);
+        $department = Department::factory()->create();
+        $managerEmployee = Employee::factory()->create(['user_id' => $manager->id, 'department_id' => $department->id]);
+        $attendance = $this->createAttendance($managerEmployee, '2026-12-02 03:28:26', '2026-12-02 13:00:02');
+        $reviewRequest = $this->createAttendanceCorrectionRequest($attendance, 'checked in a bit late', '2026-12-02 03:15:00', '2026-12-02 13:00:00');
+
+        $this->actingAs($manager)->patch(route('attendance.corrections.update', $reviewRequest->id), [
+            'status' => CorrectionStatus::Approved->value,
+        ])->assertForbidden();
+        $freshAttendance = Attendance::findOrFail($attendance->id);
+        $freshCorrection = AttendanceCorrection::findOrFail($reviewRequest->id);
+
+        $this->assertSame('2026-12-02 03:28:26', $freshAttendance->check_in_time->toDateTimeString());
+        $this->assertSame('2026-12-02 13:00:02', $freshAttendance->check_out_time->toDateTimeString());
+        $this->assertSame(CorrectionStatus::Pending, $freshCorrection->status);
+        $this->assertNull($freshCorrection->reviewed_by);
+        $this->assertNull($freshCorrection->reviewed_at);
+    }
 }
