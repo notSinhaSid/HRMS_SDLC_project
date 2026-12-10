@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AttendanceStatus;
 use App\Enums\CorrectionStatus;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
@@ -32,6 +33,7 @@ class AttendanceCorrectionReviewTest extends TestCase
         ]);
         $attendance->forceFill([
             'work_date' => Carbon::parse($checkIn, 'UTC')->timezone(config('attendance.office_timezone'))->toDateString(),
+            'worked_minutes' => 872.38,
         ])->save();
 
         return $attendance;
@@ -126,5 +128,35 @@ class AttendanceCorrectionReviewTest extends TestCase
         $this->assertSame(CorrectionStatus::Pending, $freshCorrection->status);
         $this->assertNull($freshCorrection->reviewed_by);
         $this->assertNull($freshCorrection->reviewed_at);
+    }
+
+    public function test_approval_applies_only_requested_times_and_recalculates(): void
+    {
+        $manager = $this->makeUser(Role::MANAGER);
+        $employee = $this->makeUser(Role::EMPLOYEE);
+        $department = Department::factory()->create();
+        $employeeRecord = Employee::factory()->create(['user_id' => $employee->id, 'department_id' => $department->id]);
+        Employee::factory()->create(['user_id' => $manager->id, 'department_id' => $department->id]);
+
+        $attendance = $this->createAttendance($employeeRecord, '2026-12-03 03:30:00', '2026-12-03 12:32:23');
+        $reviewRequest = $this->createAttendanceCorrectionRequest($attendance, 'checked-in at half-time', '2026-12-03 07:30:00', null);
+
+        $this->freezeTime();
+        $this->actingAs($manager)->patch(route('attendance.corrections.update', $reviewRequest->id), [
+            'status' => CorrectionStatus::Approved->value,
+        ])->assertRedirectToRoute('attendance.corrections.index')->assertSessionHasNoErrors();
+
+        $freshAttendance = Attendance::findOrFail($attendance->id);
+        $freshCorrection = AttendanceCorrection::findOrFail($reviewRequest->id);
+
+        $this->assertSame('2026-12-03 07:30:00', $freshAttendance->check_in_time->toDateTimeString());
+        $this->assertSame('2026-12-03 12:32:23', $freshAttendance->check_out_time->toDateTimeString());
+        $this->assertSame(CorrectionStatus::Approved, $freshCorrection->status);
+        $this->assertSame(302, $freshAttendance->worked_minutes);
+        $this->assertSame($manager->id, $freshCorrection->reviewed_by);
+        $this->assertSame(now()->toDateTimeString(), $freshCorrection->reviewed_at->toDateTimeString());
+        $this->assertSame('checked-in at half-time', $freshCorrection->reason);
+        $this->assertTrue($freshAttendance->is_late);
+        $this->assertSame(AttendanceStatus::HalfDay, $freshAttendance->status);
     }
 }
