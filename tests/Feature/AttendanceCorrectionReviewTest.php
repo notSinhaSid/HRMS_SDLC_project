@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CorrectionStatus;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
+use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Role;
 use Carbon\Carbon;
@@ -56,4 +58,25 @@ class AttendanceCorrectionReviewTest extends TestCase
         $this->actingAs($user)->get(route('attendance.corrections.index'))->assertForbidden();
     }
 
+    public function test_employee_in_same_department_gets_403_on_review_update(): void
+    {
+        $owner = $this->makeUser(Role::EMPLOYEE);
+        $department = Department::factory()->create();
+        $ownerEmployee = Employee::factory()->create(['user_id' => $owner->id, 'department_id' => $department->id]);
+
+        $actor = $this->makeUser(Role::EMPLOYEE, ['email' => 'actor@hrms.com']);
+        Employee::factory()->create(['user_id' => $actor->id, 'department_id' => $department->id]);
+        $attendance = $this->createAttendance($ownerEmployee, '2026-12-02 03:30:00', '2026-12-02 13:45:00');
+        $reviewRequest = $this->createAttendanceCorrectionRequest($attendance, 'Forgot to checkout on time', '2026-12-02 03:30:00', '2026-12-02 13:35:00');
+
+        $this->actingAs($actor)->patch(route('attendance.corrections.update', $reviewRequest->id), [
+            'status' => CorrectionStatus::Approved->value,
+        ])->assertForbidden();
+        $freshCorrection = AttendanceCorrection::findOrFail($reviewRequest->id);
+        $freshAttendance = Attendance::findOrFail($attendance->id);
+        $this->assertSame(CorrectionStatus::Pending, $freshCorrection->status);
+        $this->assertNull($freshCorrection->reviewed_by);
+        $this->assertNull($freshCorrection->reviewed_at);
+        $this->assertSame('2026-12-02 13:45:00', $freshAttendance->check_out_time->toDateTimeString());
+    }
 }
