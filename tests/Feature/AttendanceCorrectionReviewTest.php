@@ -33,7 +33,6 @@ class AttendanceCorrectionReviewTest extends TestCase
         ]);
         $attendance->forceFill([
             'work_date' => Carbon::parse($checkIn, 'UTC')->timezone(config('attendance.office_timezone'))->toDateString(),
-            'worked_minutes' => 872.38,
         ])->save();
 
         return $attendance;
