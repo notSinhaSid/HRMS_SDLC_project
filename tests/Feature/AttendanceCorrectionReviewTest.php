@@ -228,4 +228,26 @@ class AttendanceCorrectionReviewTest extends TestCase
         $this->assertSame(AttendanceStatus::Present, $freshAttendance->status);
         $this->assertFalse($freshAttendance->is_late);
     }
+
+    public function test_manager_sees_only_own_department_requests_on_index_page(): void
+    {
+        $manager = $this->makeUser(Role::MANAGER);
+        $employee1 = $this->makeUser(Role::EMPLOYEE, ['email' => 'emp1.test@hrms.com']);
+        $employee2 = $this->makeUser(Role::EMPLOYEE, ['email' => 'emp2.see@hrms.com']);
+        $otherDepartment = Department::factory()->create();
+        $managerDepartment = Department::factory()->create();
+        $employee1Record = Employee::factory()->create(['user_id' => $employee1->id, 'department_id' => $otherDepartment->id]);
+        $employee2Record = Employee::factory()->create(['user_id' => $employee2->id, 'department_id' => $managerDepartment->id]);
+        Employee::factory()->create(['user_id' => $manager->id, 'department_id' => $managerDepartment->id]);
+
+        $attendanceEmp1 = $this->createAttendance($employee1Record, '2026-12-03 03:30:00', '2026-12-03 13:02:00', 572, false);
+        $reviewRequest1 = $this->createAttendanceCorrectionRequest($attendanceEmp1, 'stuck in jam, hence checked in a bit late', '2026-12-03 03:35:00', null);
+        $attendanceEmp2 = $this->createAttendance($employee2Record, '2026-12-04 04:00:00', '2026-12-04 13:30:00', 570, true);
+        $reviewRequest2 = $this->createAttendanceCorrectionRequest($attendanceEmp2, 'technical issues during checkin delay', '2026-12-04 03:37:00', null);
+
+        $this->actingAs($manager)->get(route('attendance.corrections.index'))
+            ->assertOk()
+            ->assertSee($reviewRequest2->reason)
+            ->assertDontSee($reviewRequest1->reason);
+    }
 }
