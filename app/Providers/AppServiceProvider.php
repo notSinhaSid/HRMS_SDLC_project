@@ -6,6 +6,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AttendanceService;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -48,6 +49,8 @@ class AppServiceProvider extends ServiceProvider
 
             $view->with('todayAttendance', $attendance);
         });
+
+        Paginator::useBootstrapFive();
 
     }
 }
