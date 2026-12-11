@@ -25,7 +25,7 @@ class AttendanceCorrectionReviewTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
-    private function createAttendance(Employee $employee, string $checkIn, ?string $checkOut): Attendance
+    private function createAttendance(Employee $employee, string $checkIn, ?string $checkOut, ?int $workedMinutes = null, ?bool $isLate = false): Attendance
     {
         $attendance = $employee->attendances()->make([
             'check_in_time' => $checkIn,
@@ -33,6 +33,8 @@ class AttendanceCorrectionReviewTest extends TestCase
         ]);
         $attendance->forceFill([
             'work_date' => Carbon::parse($checkIn, 'UTC')->timezone(config('attendance.office_timezone'))->toDateString(),
+            'is_late' => $isLate,
+            'worked_minutes' => $workedMinutes,
         ])->save();
 
         return $attendance;
@@ -157,5 +159,35 @@ class AttendanceCorrectionReviewTest extends TestCase
         $this->assertSame('checked-in at half-time', $freshCorrection->reason);
         $this->assertTrue($freshAttendance->is_late);
         $this->assertSame(AttendanceStatus::HalfDay, $freshAttendance->status);
+    }
+
+    public function test_request_rejection_leaves_the_attendance_unchanged(): void
+    {
+        $employee = $this->makeUser(Role::EMPLOYEE);
+        $manager = $this->makeUser(Role::MANAGER);
+        $department = Department::factory()->create();
+
+        $employeeRecord = Employee::factory()->create(['user_id' => $employee->id, 'department_id' => $department->id]);
+        Employee::factory()->create(['user_id' => $manager->id, 'department_id' => $department->id]);
+
+        $attendance = $this->createAttendance($employeeRecord, '2026-12-03 03:30:00', '2026-12-03 13:50:00', 620, false);
+        $reviewRequest = $this->createAttendanceCorrectionRequest($attendance, 'checked out on time', '2026-12-03 03:50:00', '2026-12-03 13:30:00');
+
+        $this->freezeTime();
+        $this->actingAs($manager)->patch(route('attendance.corrections.update', $reviewRequest->id), [
+            'status' => CorrectionStatus::Rejected->value,
+        ])->assertRedirectToRoute('attendance.corrections.index')->assertSessionHasNoErrors();
+
+        $freshAttendance = Attendance::findOrFail($attendance->id);
+        $freshCorrection = AttendanceCorrection::findOrFail($reviewRequest->id);
+
+        $this->assertSame('2026-12-03 03:30:00', $freshAttendance->check_in_time->toDateTimeString());
+        $this->assertSame('2026-12-03 13:50:00', $freshAttendance->check_out_time->toDateTimeString());
+        $this->assertSame(CorrectionStatus::Rejected, $freshCorrection->status);
+        $this->assertSame(620, $freshAttendance->worked_minutes);
+        $this->assertSame($manager->id, $freshCorrection->reviewed_by);
+        $this->assertSame(now()->toDateTimeString(), $freshCorrection->reviewed_at->toDateTimeString());
+        $this->assertFalse($freshAttendance->is_late);
+        $this->assertSame(AttendanceStatus::Present, $freshAttendance->status);
     }
 }
