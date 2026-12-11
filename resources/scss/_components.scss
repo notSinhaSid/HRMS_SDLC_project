@@ -169,6 +169,11 @@
         background: #eef1f5;
         color: $muted;
     }
+
+    &.is-warning {
+        background: #fef3c7;
+        color: #b45309;
+    }
 }
 
 // ---------- Avatar (initials) ----------
