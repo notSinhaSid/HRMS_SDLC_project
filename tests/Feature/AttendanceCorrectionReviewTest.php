@@ -190,4 +190,42 @@ class AttendanceCorrectionReviewTest extends TestCase
         $this->assertFalse($freshAttendance->is_late);
         $this->assertSame(AttendanceStatus::Present, $freshAttendance->status);
     }
+
+    public function test_already_reviewed_request_cannot_be_reviewed_again(): void
+    {
+        $employee = $this->makeUser(Role::EMPLOYEE);
+        $manager = $this->makeUser(Role::MANAGER);
+        $hr = $this->makeUser(Role::HR);
+        $department = Department::factory()->create();
+
+        $employeeRecord = Employee::factory()->create(['user_id' => $employee->id, 'department_id' => $department->id]);
+        Employee::factory()->create(['user_id' => $manager->id, 'department_id' => $department->id]);
+        Employee::factory()->create(['user_id' => $hr->id]);
+
+        $attendance = $this->createAttendance($employeeRecord, '2026-12-03 03:30:00', '2026-12-03 13:50:00', 620, false);
+        $reviewRequest = $this->createAttendanceCorrectionRequest($attendance, 'checked out on time', '2026-12-03 03:50:00', '2026-12-03 13:30:00');
+
+        $this->freezeTime();
+        $reviewRequest->forceFill([
+            'status' => CorrectionStatus::Approved->value,
+            'reviewed_by' => $manager->id,
+            'reviewed_at' => now()->subDay()->toDateTimeString(),
+        ])->save();
+
+        $this->actingAs($hr)->patch(route('attendance.corrections.update', $reviewRequest->id), [
+            'status' => CorrectionStatus::Rejected->value,
+        ])->assertRedirectToRoute('attendance.corrections.index')
+            ->assertSessionHasErrors(['message' => __('messages.attendance_corrections.request_already_reviewed')]);
+
+        $freshAttendance = Attendance::findOrFail($attendance->id);
+        $freshCorrection = AttendanceCorrection::findOrFail($reviewRequest->id);
+        $this->assertSame('2026-12-03 03:30:00', $freshAttendance->check_in_time->toDateTimeString());
+        $this->assertSame('2026-12-03 13:50:00', $freshAttendance->check_out_time->toDateTimeString());
+        $this->assertSame(CorrectionStatus::Approved, $freshCorrection->status);
+        $this->assertSame(620, $freshAttendance->worked_minutes);
+        $this->assertSame($manager->id, $freshCorrection->reviewed_by);
+        $this->assertSame(now()->subDay()->toDateTimeString(), $freshCorrection->reviewed_at->toDateTimeString());
+        $this->assertSame(AttendanceStatus::Present, $freshAttendance->status);
+        $this->assertFalse($freshAttendance->is_late);
+    }
 }
