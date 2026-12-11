@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Attendance;
 
+use App\Enums\CorrectionStatus;
 use App\Exceptions\AlreadyCheckedOutException;
 use App\Exceptions\NotCheckedInException;
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
 use App\Services\AttendanceService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
@@ -13,6 +15,15 @@ use Throwable;
 class AttendanceController extends Controller
 {
     public function __construct(private AttendanceService $attendanceService) {}
+
+    public function index()
+    {
+        $attendances = Attendance::where('employee_id', Auth::user()->employee->id)
+            ->withExists(['corrections as has_pending_request' => fn ($query) => $query->where('status', CorrectionStatus::Pending)])
+            ->latest('work_date')->paginate(10);
+
+        return view('attendances.index', compact('attendances'));
+    }
 
     public function store()
     {
