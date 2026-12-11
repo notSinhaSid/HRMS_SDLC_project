@@ -53,6 +53,7 @@ Route::middleware(['auth', NoCache::class, 'user-status-check', 'force-change-pa
     Route::post('employees/{employee}/offboard', [EmployeeController::class, 'offboard'])->name('employees.offboard')->middleware('can:employee.update');
 
     // attendance routes - check in
+    Route::get('my-attendances', [AttendanceController::class, 'index'])->name('attendance.index')->middleware('has-employee');
     Route::post('check-in', [AttendanceController::class, 'store'])->name('attendance.checkin')->middleware('has-employee');
     Route::post('check-out', [AttendanceController::class, 'update'])->name('attendance.checkout')->middleware('has-employee');
 
