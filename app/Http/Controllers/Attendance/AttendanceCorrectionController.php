@@ -43,9 +43,9 @@ class AttendanceCorrectionController extends Controller
     public function store(AttendanceCorrectionRequest $request, Attendance $attendance)
     {
         try {
-            $this->attendanceCorrectionService->store($attendance, $request->validated());
+            $this->attendanceCorrectionService->store($attendance, $request->correctionData());
 
-            return redirect()->route('dashboard')->with(['status' => __('messages.attendance_corrections.request_submit_success')]);
+            return back()->with(['status' => __('messages.attendance_corrections.request_submit_success')]);
         } catch (RequestPendingFoundException) {
             return back()->withInput()->withErrors(['message' => __('messages.attendance_corrections.request_pending_found')]);
         } catch (\Throwable $e) {
