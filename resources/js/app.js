@@ -28,6 +28,17 @@ if (reviewModal) {
     });
 }
 
+// Attendance correction request modal: fill the form action and work date from the clicked button.
+const correctionModal = document.getElementById('request-correction');
+
+if (correctionModal) {
+    correctionModal.addEventListener('show.bs.modal', (event) => {
+        const data = event.relatedTarget.dataset;
+        correctionModal.querySelector('form').action = data.action;
+        correctionModal.querySelector('.correction-work-date').textContent = data.workDate;
+    });
+}
+
 // Show / hide password: <button data-password-toggle="#inputId">
 document.querySelectorAll('[data-password-toggle]').forEach((button) => {
     const input = document.querySelector(button.dataset.passwordToggle);
