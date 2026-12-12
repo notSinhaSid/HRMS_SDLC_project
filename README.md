@@ -3,7 +3,7 @@
 Human Resource Management System built with Laravel 13, MySQL, Blade and Bootstrap 5.
 Built as an SDLC project at Webskitters Academy.
 
-**Status:** Phase 1 (authentication and access control) and Phase 2 (organisation and employees) complete. Attendance and leave modules are planned.
+**Status:** Phase 1 (authentication and access control) and Phase 2 (organisation and employees) complete. Attendance, attendance corrections and audit logging are built. Leave and payroll are planned.
 
 ## Features
 
@@ -15,7 +15,11 @@ Built as an SDLC project at Webskitters Academy.
 - Departments and designations: create, list, edit
 - Employees: create from an existing user account, list, edit, with auto-generated employee codes (`EMP0001` format)
 - Offboarding: HR or Super Admin offboards an employee from the employees list (modal); the account is deactivated and the leaving date recorded. A deactivated user is logged out on their next request.
-- Feature tests (PHPUnit, in-memory SQLite): 47 tests, 173 assertions
+- Attendance: check-in and check-out from the topbar clock, with late arrival and half-day rules
+- My attendance: paginated list of your own records, with a correction request form
+- Attendance corrections: managers (own department) and HR approve or reject requests; nobody can review their own
+- Audit log: creates and updates on users, employees, attendance and corrections are recorded
+- Tests (PHPUnit, in-memory SQLite): 93 tests, 467 assertions
 
 ## Tech stack
 
@@ -47,8 +51,9 @@ Open http://localhost:8000 and log in with the Super Admin credentials from your
 | Key | Purpose |
 |---|---|
 | `DB_*` | MySQL connection |
-| `SUPERADMIN_*` | TODO: list exact keys. Credentials for the first Super Admin, used by the seeder |
+| `SUPERADMIN_NAME`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD` | First Super Admin account, used by the seeder |
 | `MAIL_MAILER` | `log` writes emails to `storage/logs/laravel.log` (useful locally) |
+| `ATTENDANCE_*` | Optional overrides for office hours, late grace, half-day cutoff and timezone (see `config/attendance.php`) |
 
 The Super Admin credentials are only used when the account does not exist yet.
 Use a strong password in production.
@@ -58,22 +63,51 @@ Use a strong password in production.
 | Role | Can create | Permissions |
 |---|---|---|
 | Super Admin | HR, Manager, Employee | Everything (bypasses permission checks) |
-| HR | Manager, Employee | `employee.view`, `employee.create`, `employee.update`, `employee.delete` |
-| Manager | none | none yet (team view planned) |
+| HR | Manager, Employee | All `employee`, `department`, `designation` and `attendance.correction` permissions, including reviewing every department |
+| Manager | none | `attendance.correction.view`, `attendance.correction.update` (own department) |
 | Employee | none | none yet |
 
 Offboarding uses `employee.update`. HR cannot offboard a Super Admin or their own record.
 
+## Attendance rules
+
+Times are stored in UTC and shown in IST (`Asia/Kolkata`). Office hours start at 09:00.
+
+| Rule | Result |
+|---|---|
+| Check-in after 09:15 | Late |
+| Check-in at or after 13:00 | Half day |
+| Check-out before 13:00 | Half day |
+
+Approving a correction recalculates status, late arrival and worked minutes.
+
 ## Tests
 
 ```bash
+npm run build
 php artisan test
 ```
 
 Tests use in-memory SQLite and never touch the `hrms` database.
 
-## Known gaps
+## Known limits
 
+**Attendance**
+- IST only. A check-out after midnight finds no record for that day.
+- No office-hours limit: check-in and corrections are accepted at any time of day, and a very early check-in counts as on time.
+- Correction requests do not block future times.
+- Corrections cannot cross midnight.
+- Worked minutes include lunch. There is no minimum-hours rule: leaving at or after 13:00 counts as present.
+- Records created before the status rules existed may show no late flag or worked minutes until corrected.
+- An approved correction writes two audit entries for the attendance record.
+
+**Review**
+- Super Admin has no employee record, so cannot use attendance or review corrections.
+- A request from HR needs a second HR user to review it.
+- A manager also sees pending requests from other managers in the same department.
+
+**General**
 - Reactivating an offboarded employee is not in the UI yet (Tinker or SQL only).
 - A future leaving date still deactivates the account immediately (no scheduled deactivation).
-- Attendance, leave, audit trail and payroll modules are not built yet.
+- Audit entries are not recorded for deletes, and there is no audit viewer yet.
+- Leave and payroll modules are not built yet.
