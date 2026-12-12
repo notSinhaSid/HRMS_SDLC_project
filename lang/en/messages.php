@@ -48,5 +48,6 @@ return [
         'request_rejected' => 'Correction request has been rejected.',
         'request_already_reviewed' => 'This request has already been reviewed.',
         'request_resolve_failure' => 'Failed to resolve request. Try again.',
+        'request_check_out_before_check_in' => 'Check out time cannot be earlier than check in.',
     ],
 ];
