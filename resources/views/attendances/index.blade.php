@@ -7,6 +7,22 @@
 <x-page-header title="My Attendances">
     </x-page-header>
 
+    {{-- Correction request errors ('message' is already shown by the layout). --}}
+    @php
+        $correctionErrors = collect($errors->getMessages())->except('message')->flatten();
+    @endphp
+    @if ($correctionErrors->isNotEmpty())
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-octagon"></i>
+            <ul class="mb-0">
+                @foreach ($correctionErrors as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
     <div class="card table-card">
         <div class="table-responsive">
             <table class="table table-hover align-middle">
@@ -55,7 +71,8 @@
                                 @else
                                     <button type="button" class="btn btn-sm btn-outline-primary"
                                             data-bs-toggle="modal" data-bs-target="#request-correction"
-                                            data-action="{{ route('attendance.corrections.store', $attendance->id) }}">
+                                            data-action="{{ route('attendance.corrections.store', $attendance->id) }}"
+                                            data-work-date="{{ $attendance->work_date->format('d M Y') }}">
                                             Request Correction
                                     </button>
                                 @endif
@@ -76,5 +93,52 @@
         @if ($attendances->hasPages())
             <div class="card-footer">{{ $attendances->links() }}</div>
         @endif
+    </div>
+
+    <div class="modal fade" id="request-correction" tabindex="-1" aria-labelledby="requestCorrectionTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                {{-- Placeholder: the action is set from the Request Correction button's data-action. --}}
+                <form method="post" action="#">
+                    @csrf
+                    <div class="modal-header border-0 pb-0">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="icon-tile tile-blue"><i class="bi bi-pencil-square"></i></span>
+                            <h2 class="modal-title fs-5" id="requestCorrectionTitle">Request correction</h2>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <dl class="info-list">
+                            <div>
+                                <dt>Work date</dt>
+                                <dd class="correction-work-date"></dd>
+                            </div>
+                        </dl>
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label for="requested_check_in_time" class="form-label">Check-in time</label>
+                                <input type="time" class="form-control" id="requested_check_in_time" name="requested_check_in_time">
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="requested_check_out_time" class="form-label">Check-out time</label>
+                                <input type="time" class="form-control" id="requested_check_out_time" name="requested_check_out_time">
+                            </div>
+                            <div class="col-12">
+                                <div class="form-text mt-0">Times are in IST. Fill at least one.</div>
+                            </div>
+                            <div class="col-12">
+                                <label for="reason" class="form-label">Reason</label>
+                                <textarea class="form-control" id="reason" name="reason" rows="3" maxlength="100" required></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Submit request</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 @endsection
