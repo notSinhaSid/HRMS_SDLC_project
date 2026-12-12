@@ -27,6 +27,12 @@ class Permission extends Model
 
     public const DESIGNATION_UPDATE = 'designation.update';
 
+    public const ATTENDANCE_CORRECTION_VIEW = 'attendance.correction.view';
+
+    public const ATTENDANCE_CORRECTION_UPDATE = 'attendance.correction.update';
+
+    public const ATTENDANCE_VIEW_ALL_REQUEST = 'attendance.correction.view.all';
+
     public static function employee(): array
     {
         return [
@@ -55,9 +61,18 @@ class Permission extends Model
         ];
     }
 
+    public static function attendanceCorrection(): array
+    {
+        return [
+            self::ATTENDANCE_CORRECTION_VIEW,
+            self::ATTENDANCE_VIEW_ALL_REQUEST,
+            self::ATTENDANCE_CORRECTION_UPDATE,
+        ];
+    }
+
     public static function slugs(): array
     {
-        return [...self::employee(), ...self::department(), ...self::designation()];
+        return [...self::employee(), ...self::department(), ...self::designation(), ...self::attendanceCorrection()];
     }
 
     protected $fillable = ['name'];

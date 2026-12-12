@@ -7,6 +7,7 @@ use App\Exceptions\AlreadyCheckedOutException;
 use App\Exceptions\NotCheckedInException;
 use App\Models\Attendance;
 use App\Models\Employee;
+use Carbon\Carbon;
 
 class AttendanceService
 {
@@ -70,5 +71,25 @@ class AttendanceService
         $attendance = $employee->attendances()->whereDate('work_date', $todayISTDate)->first();
 
         return $attendance;
+    }
+
+    public function attendanceReCalculation(Carbon $checkIn, ?Carbon $checkOut): array
+    {
+        $timezone = config('attendance.office_timezone');
+        $checkinIST = $checkIn->copy()->timezone($timezone);
+        $checkoutIST = $checkOut?->copy()->timezone($timezone);
+
+        $start = $checkinIST->copy()->setTimeFromTimeString(config('attendance.office_start_time'));
+        $lateAfter = $start->copy()->addMinutes(config('attendance.late_grace_minutes'));
+        $halfDayAfter = $checkinIST->copy()->setTimeFromTimeString(config('attendance.half_day_cutoff_time'));
+
+        $isLate = $checkinIST->gt($lateAfter);
+        $halfDay = $checkinIST->gte($halfDayAfter) || ($checkoutIST !== null && $checkoutIST->lt($halfDayAfter));
+
+        $status = $halfDay ? AttendanceStatus::HalfDay : AttendanceStatus::Present;
+
+        $recalculated_worked_minutes = $checkoutIST === null ? null : (int) $checkinIST->diffInMinutes($checkoutIST);
+
+        return ['status' => $status, 'is_late' => $isLate, 'worked_minutes' => $recalculated_worked_minutes];
     }
 }

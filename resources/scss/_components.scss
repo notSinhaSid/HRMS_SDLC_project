@@ -169,6 +169,11 @@
         background: #eef1f5;
         color: $muted;
     }
+
+    &.is-warning {
+        background: #fef3c7;
+        color: #b45309;
+    }
 }
 
 // ---------- Avatar (initials) ----------
@@ -345,6 +350,20 @@
     &.tile-violet { background: #efebfd; color: #6d28d9; }
     &.tile-amber { background: #fdf3e2; color: #b45309; }
     &.tile-rose { background: #fdeaee; color: #be123c; }
+}
+
+// Approve action: a deeper shade of the primary blue, so it stands apart from regular primary buttons.
+$approve: shade-color($primary, 25%);
+
+.btn-approve {
+    @include button-variant(
+        $approve,
+        $approve,
+        $hover-background: shade-color($approve, 15%),
+        $hover-border: shade-color($approve, 15%),
+        $active-background: shade-color($approve, 25%),
+        $active-border: shade-color($approve, 25%)
+    );
 }
 
 .info-list {

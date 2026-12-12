@@ -40,4 +40,14 @@ return [
         'not_checked_in' => 'No check-in found for today.',
         'already_checked_out' => 'Already checked out.',
     ],
+    'attendance_corrections' => [
+        'request_submit_success' => 'Correction request submitted successfully.',
+        'request_pending_found' => 'Pending request found. Contact HR for request status.',
+        'request_submit_failed' => 'Failed to submit request. Try again.',
+        'request_approved' => 'Correction request has been approved.',
+        'request_rejected' => 'Correction request has been rejected.',
+        'request_already_reviewed' => 'This request has already been reviewed.',
+        'request_resolve_failure' => 'Failed to resolve request. Try again.',
+        'request_check_out_before_check_in' => 'Check out time cannot be earlier than check in.',
+    ],
 ];

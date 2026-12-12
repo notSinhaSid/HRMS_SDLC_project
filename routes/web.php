@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Attendance\AttendanceController;
+use App\Http\Controllers\Attendance\AttendanceCorrectionController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Department\DepartmentController;
@@ -52,6 +53,15 @@ Route::middleware(['auth', NoCache::class, 'user-status-check', 'force-change-pa
     Route::post('employees/{employee}/offboard', [EmployeeController::class, 'offboard'])->name('employees.offboard')->middleware('can:employee.update');
 
     // attendance routes - check in
+    Route::get('my-attendances', [AttendanceController::class, 'index'])->name('attendance.index')->middleware('has-employee');
     Route::post('check-in', [AttendanceController::class, 'store'])->name('attendance.checkin')->middleware('has-employee');
     Route::post('check-out', [AttendanceController::class, 'update'])->name('attendance.checkout')->middleware('has-employee');
+
+    // attendance-correction routes
+    Route::post('attendance/{attendance}/corrections', [AttendanceCorrectionController::class, 'store'])
+        ->middleware(['has-employee'])->name('attendance.corrections.store');
+    Route::get('attendance/review', [AttendanceCorrectionController::class, 'index'])
+        ->name('attendance.corrections.index')->middleware(['has-employee', 'can:attendance.correction.view']);
+    Route::patch('attendance/review/{correction}', [AttendanceCorrectionController::class, 'update'])
+        ->name('attendance.corrections.update')->middleware(['has-employee', 'can:attendance.correction.update']);
 });

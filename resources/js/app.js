@@ -12,6 +12,33 @@ if (offboardModal) {
     });
 }
 
+// Attendance review modal: fill the form action and request details from the clicked Review button.
+const reviewModal = document.getElementById('attendance-review');
+
+if (reviewModal) {
+    reviewModal.addEventListener('show.bs.modal', (event) => {
+        const data = event.relatedTarget.dataset;
+        reviewModal.querySelector('form').action = data.action;
+        reviewModal.querySelector('.review-name').textContent = data.name;
+        reviewModal.querySelector('.review-email').textContent = data.email;
+        reviewModal.querySelector('.review-work-date').textContent = data.workDate;
+        reviewModal.querySelector('.review-check-in').textContent = data.checkIn;
+        reviewModal.querySelector('.review-check-out').textContent = data.checkOut;
+        reviewModal.querySelector('.review-reason').textContent = data.reason;
+    });
+}
+
+// Attendance correction request modal: fill the form action and work date from the clicked button.
+const correctionModal = document.getElementById('request-correction');
+
+if (correctionModal) {
+    correctionModal.addEventListener('show.bs.modal', (event) => {
+        const data = event.relatedTarget.dataset;
+        correctionModal.querySelector('form').action = data.action;
+        correctionModal.querySelector('.correction-work-date').textContent = data.workDate;
+    });
+}
+
 // Show / hide password: <button data-password-toggle="#inputId">
 document.querySelectorAll('[data-password-toggle]').forEach((button) => {
     const input = document.querySelector(button.dataset.passwordToggle);

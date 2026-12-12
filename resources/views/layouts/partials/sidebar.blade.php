@@ -18,9 +18,16 @@
                     <i class="bi bi-grid-1x2"></i> Dashboard
                 </a>
             </li>
+            @if (Auth::user()->employee)
+                <li>
+                    <a href="{{ route('attendance.index') }}" class="nav-link {{ request()->routeIs('attendance.index') ? 'active' : '' }}">
+                        <i class="bi bi-calendar-date"></i> Attendance
+                    </a>
+                </li>
+            @endif
         </ul>
 
-        @canany(['employee.view', 'employee.create', 'department.view', 'designation.view'])
+        @canany(['employee.view', 'employee.create', 'department.view', 'designation.view', 'attendance.correction.view'])
             <div class="sidebar-section">Organization</div>
             <ul class="sidebar-nav">
                 @can('employee.view')
@@ -44,6 +51,15 @@
                         </a>
                     </li>
                 @endcan
+                @if (Auth::user()->employee)
+                    @can('attendance.correction.view')
+                        <li>
+                            <a href="{{ route('attendance.corrections.index') }}" class="nav-link {{ request()->routeIs('attendance.corrections.*') ? 'active' : '' }}">
+                                <i class="bi bi-calendar-check"></i> Attendance Corrections
+                            </a>
+                        </li>
+                    @endcan
+                @endif
             </ul>
         @endcanany
 
