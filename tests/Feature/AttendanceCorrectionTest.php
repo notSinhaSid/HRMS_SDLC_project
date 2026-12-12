@@ -166,4 +166,22 @@ class AttendanceCorrectionTest extends TestCase
                 'status' => CorrectionStatus::Pending,
                 'requested_check_in_time' => $attendance->work_date->toDateString().' '.'04:45:00']);
     }
+
+    public function test_check_out_before_check_in_is_rejected(): void
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->travelTo($this->officeCheckInTime());
+        $this->actingAs($user)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
+        $this->travelTo($this->officeCheckOutTime());
+        $this->actingAs($user)->post(route('attendance.checkout'))->assertRedirectToRoute('dashboard');
+        $attendance = $employee->attendances()->firstOrFail();
+
+        $this->travelTo(now()->addDay());
+        $this->actingAs($user)->from(route('attendance.index'))->post(route('attendance.corrections.store', $attendance), [
+            'reason' => 'Had a bit of overload to deal with',
+            'requested_check_out_time' => '07:45',
+        ])->assertSessionHasErrors('requested_check_out_time');
+        $this->assertDatabaseEmpty('attendance_corrections');
+    }
 }
