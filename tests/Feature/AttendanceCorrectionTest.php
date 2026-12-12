@@ -42,11 +42,16 @@ class AttendanceCorrectionTest extends TestCase
         $attendance = $employee->attendances()->firstOrFail();
         $checkOutTime = $attendance->check_out_time->toDateTimeString();
 
-        $this->actingAs($user)->post(route('attendance.corrections.store', $attendance), [
+        $this->travelTo(now()->addDay());
+        $this->actingAs($user)->from(route('attendance.index'))->post(route('attendance.corrections.store', $attendance), [
             'reason' => 'Had a bit of overload to deal with',
-            'requested_check_out_time' => $this->officeCheckOutTime()->addMinutes(45)->toDateTimeString(),
-        ])->assertSessionHasNoErrors()->assertRedirectToRoute('dashboard');
-        $this->assertDatabaseHas('attendance_corrections', ['attendance_id' => $attendance->id, 'status' => 'pending']);
+            'requested_check_out_time' => '18:45',
+        ])->assertSessionHasNoErrors()->assertRedirectToRoute('attendance.index');
+        $this->assertDatabaseHas('attendance_corrections', [
+            'attendance_id' => $attendance->id,
+            'status' => 'pending',
+            'requested_check_out_time' => $attendance->work_date->toDateString().' '.'13:15:00',
+        ]);
         $this->assertSame($checkOutTime, $attendance->fresh()->check_out_time->toDateTimeString());
     }
 
@@ -60,15 +65,16 @@ class AttendanceCorrectionTest extends TestCase
         $this->actingAs($user)->post(route('attendance.checkout'))->assertRedirectToRoute('dashboard');
         $attendance = $employee->attendances()->firstOrFail();
 
-        $this->actingAs($user)->post(route('attendance.corrections.store', $attendance), [
+        $this->travelTo(now()->addDay());
+        $this->actingAs($user)->from(route('attendance.index'))->post(route('attendance.corrections.store', $attendance), [
             'reason' => 'Had a bit of overload to deal with',
-            'requested_check_out_time' => $this->officeCheckOutTime()->addMinutes(45)->toDateTimeString(),
-        ])->assertSessionHasNoErrors()->assertRedirectToRoute('dashboard');
+            'requested_check_out_time' => '18:45',
+        ])->assertSessionHasNoErrors()->assertRedirectToRoute('attendance.index');
 
-        $this->actingAs($user)->from(route('dashboard'))->post(route('attendance.corrections.store', $attendance), [
+        $this->actingAs($user)->from(route('attendance.index'))->post(route('attendance.corrections.store', $attendance), [
             'reason' => 'This is the second request check',
-            'requested_check_in_time' => $this->officeCheckInTime()->addHour()->toDateTimeString(),
-        ])->assertRedirectToRoute('dashboard')
+            'requested_check_in_time' => '10:00',
+        ])->assertRedirectToRoute('attendance.index')
             ->assertSessionHasErrors(['message' => __('messages.attendance_corrections.request_pending_found')]);
 
         $this->assertDatabaseCount('attendance_corrections', 1);
@@ -85,19 +91,20 @@ class AttendanceCorrectionTest extends TestCase
         $this->actingAs($user)->post(route('attendance.checkout'))->assertRedirectToRoute('dashboard');
         $attendance = $employee->attendances()->firstOrFail();
 
-        $this->actingAs($user)->post(route('attendance.corrections.store', $attendance), [
+        $this->travelTo(now()->addDay());
+        $this->actingAs($user)->from(route('attendance.index'))->post(route('attendance.corrections.store', $attendance), [
             'reason' => 'Had a bit of overload to deal with',
-            'requested_check_out_time' => $this->officeCheckOutTime()->addMinutes(45)->toDateTimeString(),
-        ])->assertSessionHasNoErrors()->assertRedirectToRoute('dashboard');
+            'requested_check_out_time' => '18:45',
+        ])->assertSessionHasNoErrors()->assertRedirectToRoute('attendance.index');
 
         $firstRequest = $attendance->corrections()->firstOrFail();
         $firstRequest->forceFill(['status' => CorrectionStatus::Rejected]);
         $firstRequest->save();
 
-        $this->actingAs($user)->post(route('attendance.corrections.store', $attendance), [
+        $this->actingAs($user)->from(route('attendance.index'))->post(route('attendance.corrections.store', $attendance), [
             'reason' => 'Did you approve the first one or not?',
-            'requested_check_out_time' => $this->officeCheckOutTime()->addMinutes(65)->toDateTimeString(),
-        ])->assertSessionHasNoErrors()->assertRedirectToRoute('dashboard');
+            'requested_check_out_time' => '19:05',
+        ])->assertSessionHasNoErrors()->assertRedirectToRoute('attendance.index');
         $this->assertSame(CorrectionStatus::Rejected, $firstRequest->refresh()->status);
         $this->assertDatabaseCount('attendance_corrections', 2);
         $this->assertDatabaseHas('attendance_corrections', ['reason' => 'Did you approve the first one or not?']);
@@ -113,7 +120,7 @@ class AttendanceCorrectionTest extends TestCase
         $this->actingAs($user)->post(route('attendance.checkout'))->assertRedirectToRoute('dashboard');
         $attendance = $employee->attendances()->firstOrFail();
 
-        $this->actingAs($user)->from(route('dashboard'))->post(route('attendance.corrections.store', $attendance), [
+        $this->actingAs($user)->from(route('attendance.index'))->post(route('attendance.corrections.store', $attendance), [
             'reason' => 'Had a bit of overload to deal with',
         ])->assertSessionHasErrors(['requested_check_in_time', 'requested_check_out_time']);
 
@@ -132,9 +139,9 @@ class AttendanceCorrectionTest extends TestCase
         $this->travelTo($this->officeCheckInTime()->addMinutes(5));
         $this->actingAs($user2)->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
         $attendance1 = $employee1->attendances()->firstOrFail();
-        $this->actingAs($user2)->from(route('dashboard'))->post(route('attendance.corrections.store', $attendance1), [
+        $this->actingAs($user2)->from(route('attendance.index'))->post(route('attendance.corrections.store', $attendance1), [
             'reason' => 'Trying to change employee1 data here',
-            'requested_check_in_time' => $this->officeCheckInTime()->addMinutes(10)->toDateTimeString(),
+            'requested_check_in_time' => '09:05',
         ])->assertForbidden();
 
         $this->assertDatabaseEmpty('attendance_corrections');
@@ -147,12 +154,16 @@ class AttendanceCorrectionTest extends TestCase
         $this->travelTo($this->officeCheckInTime());
         $this->actingAs($user)->from(route('dashboard'))->post(route('attendance.checkin'))->assertRedirectToRoute('dashboard');
 
+        $this->travelTo(now()->addDay());
         $attendance = $employee->attendances()->firstOrFail();
-        $this->actingAs($user)->from(route('dashboard'))->post(route('attendance.corrections.store', $attendance), [
+        $this->actingAs($user)->from(route('attendance.index'))->post(route('attendance.corrections.store', $attendance), [
             'reason' => 'Checked-in a bit late today.',
-            'requested_check_in_time' => $this->officeCheckInTime()->addMinutes(75)->toDateTimeString(),
-        ])->assertRedirectToRoute('dashboard')->assertSessionHasNoErrors();
+            'requested_check_in_time' => '10:15',
+        ])->assertRedirectToRoute('attendance.index')->assertSessionHasNoErrors();
         $this->assertDatabaseHas('attendance_corrections',
-            ['attendance_id' => $attendance->id, 'reason' => 'Checked-in a bit late today.', 'status' => CorrectionStatus::Pending]);
+            ['attendance_id' => $attendance->id,
+                'reason' => 'Checked-in a bit late today.',
+                'status' => CorrectionStatus::Pending,
+                'requested_check_in_time' => $attendance->work_date->toDateString().' '.'04:45:00']);
     }
 }
