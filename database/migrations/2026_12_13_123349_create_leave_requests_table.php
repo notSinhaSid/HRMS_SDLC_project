@@ -11,12 +11,12 @@ return new class extends Migration
         Schema::create('leave_requests', function (Blueprint $table) {
             $table->id();
             $table->foreignId('employee_id')->constrained('employees', 'id')->restrictOnDelete();
-            $table->foreignId('leave_type_id')->constrained('leave_types','id')->restrictOnDelete();
+            $table->foreignId('leave_type_id')->constrained('leave_types', 'id')->restrictOnDelete();
             $table->date('start_date');
             $table->date('end_date');
             $table->unsignedSmallInteger('days');
             $table->string('reason');
-            $table->enum('status',['approved','rejected','pending','cancelled'])->default('pending');
+            $table->enum('status', ['approved', 'rejected', 'pending', 'cancelled'])->default('pending');
             $table->foreignId('reviewed_by')->nullable()->constrained('users');
             $table->dateTime('reviewed_at')->nullable();
             $table->timestamps();
