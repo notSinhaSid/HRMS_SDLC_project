@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Employee;
-use App\Models\LeaveBalance;
+use App\Models\LeaveType;
 use App\Models\Role;
 use App\Services\LeaveBalanceService;
 use Carbon\Carbon;
@@ -22,11 +22,28 @@ class LeaveBalanceTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
-    public function test_financial_year_boundaries_starts_from_1st_april(): void {
-        $service = new LeaveBalanceService();
-        $this->assertSame(2026, $service->financialYear(Carbon::create(2027,3,31)));
-        $this->assertSame(2027, $service->financialYear(Carbon::create(2027,4,1)));
-        $this->assertSame(2026, $service->financialYear(Carbon::create(2027,1,1)));
-        $this->assertSame(2026, $service->financialYear(Carbon::create(2026,12,31)));
+    public function test_financial_year_boundaries_starts_from_1st_april(): void
+    {
+        $service = new LeaveBalanceService;
+        $this->assertSame(2026, $service->financialYear(Carbon::create(2027, 3, 31)));
+        $this->assertSame(2027, $service->financialYear(Carbon::create(2027, 4, 1)));
+        $this->assertSame(2026, $service->financialYear(Carbon::create(2027, 1, 1)));
+        $this->assertSame(2026, $service->financialYear(Carbon::create(2026, 12, 31)));
+    }
+
+    public function test_creates_one_balance_per_leave_type(): void
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        app(LeaveBalanceService::class)->createBalances($employee, 2026);
+        $this->assertDatabaseCount('leave_balances', 3);
+        foreach (LeaveType::all() as $type) {
+            $this->assertDatabaseHas('leave_balances', [
+                'employee_id' => $employee->id,
+                'leave_type_id' => $type->id,
+                'financial_year' => 2026,
+                'allocated' => $type->yearly_allowance,
+            ]);
+        }
     }
 }
