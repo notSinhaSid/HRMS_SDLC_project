@@ -46,4 +46,20 @@ class LeaveBalanceTest extends TestCase
             ]);
         }
     }
+
+    public function test_each_leave_type_are_assigned_only_once_per_year_per_employee() : void {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        app(LeaveBalanceService::class)->createBalances($employee, 2026);
+        app(LeaveBalanceService::class)->createBalances($employee, 2026);
+        $this->assertDatabaseCount('leave_balances', 3);
+        foreach (LeaveType::all() as $type) {
+            $this->assertDatabaseHas('leave_balances', [
+                'employee_id' => $employee->id,
+                'leave_type_id' => $type->id,
+                'financial_year' => 2026,
+                'allocated' => $type->yearly_allowance,
+            ]);
+        }
+    }
 }
