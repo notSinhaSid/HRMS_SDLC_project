@@ -47,7 +47,8 @@ class LeaveBalanceTest extends TestCase
         }
     }
 
-    public function test_each_leave_type_are_assigned_only_once_per_year_per_employee() : void {
+    public function test_each_leave_type_are_assigned_only_once_per_year_per_employee(): void
+    {
         $user = $this->makeUser(Role::EMPLOYEE);
         $employee = Employee::factory()->create(['user_id' => $user->id]);
         app(LeaveBalanceService::class)->createBalances($employee, 2026);
@@ -61,5 +62,20 @@ class LeaveBalanceTest extends TestCase
                 'allocated' => $type->yearly_allowance,
             ]);
         }
+    }
+
+    public function test_existing_leave_allocated_balance_is_kept_after_allocation_changes(): void
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        app(LeaveBalanceService::class)->createBalances($employee, 2026);
+        $casual = LeaveType::where('name', 'Casual')->first();
+        $casual->update(['yearly_allowance' => 14]);
+        app(LeaveBalanceService::class)->createBalances($employee, 2026);
+        $this->assertDatabaseCount('leave_balances', 3);
+        $this->assertSame(14, $casual->yearly_allowance);
+        $alreadyAllocated = $employee->leaveBalances()->where('leave_type_id', $casual->id)->first();
+        $this->assertSame(12, $alreadyAllocated->allocated);
+
     }
 }
