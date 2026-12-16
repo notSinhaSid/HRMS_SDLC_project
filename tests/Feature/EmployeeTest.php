@@ -7,6 +7,7 @@ use App\Models\Designation;
 use App\Models\Employee;
 use App\Models\Role;
 use App\Models\User;
+use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Override;
@@ -277,5 +278,21 @@ class EmployeeTest extends TestCase
         unset($payload['date_of_joining']);
         $this->actingAs($hr)->post(route('employees.store'), $payload)->assertSessionHasErrors('date_of_joining');
         $this->assertDatabaseMissing('employees', ['user_id' => $user->id]);
+    }
+
+    public function test_employee_is_assigned_leave_balances_on_creation(): void
+    {
+        $hr = $this->makeUser(Role::HR);
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $payload = $this->validPayload($user);
+
+        $this->travelTo(Carbon::create(2026, 12, 15, 10, 0, 0, 'Asia/Kolkata'));
+        $this->actingAs($hr)
+            ->from(route('employees.index'))->post(route('employees.store', $payload))
+            ->assertSessionHasNoErrors();
+        $leaveBalances = $user->employee->leaveBalances;
+        $this->assertSame(3, $leaveBalances->count());
+        $this->assertSame([2026], $leaveBalances->pluck('financial_year')->unique()->values()->all());
+
     }
 }
