@@ -295,4 +295,19 @@ class EmployeeTest extends TestCase
         $this->assertSame([2026], $leaveBalances->pluck('financial_year')->unique()->values()->all());
 
     }
+
+    public function test_leave_balances_use_ist_financial_year_at_april_boundary(): void
+    {
+        $hr = $this->makeUser(Role::HR);
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $payload = $this->validPayload($user);
+
+        $this->travelTo(Carbon::create(2027, 3, 31, 20, 0, 0, 'UTC'));
+        $this->actingAs($hr)
+            ->from(route('employees.index'))->post(route('employees.store', $payload))
+            ->assertSessionHasNoErrors();
+        $leaveBalances = $user->employee->leaveBalances;
+        $this->assertSame(3, $leaveBalances->count());
+        $this->assertSame([2027], $leaveBalances->pluck('financial_year')->unique()->values()->all());
+    }
 }
