@@ -78,4 +78,15 @@ class LeaveBalanceTest extends TestCase
         $this->assertSame(12, $alreadyAllocated->allocated);
 
     }
+
+    public function test_same_employee_gets_separate_balances_for_each_financial_year(): void
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        app(LeaveBalanceService::class)->createBalances($employee, 2026);
+        app(LeaveBalanceService::class)->createBalances($employee, 2027);
+        $this->assertDatabaseCount('leave_balances', 6);
+        $this->assertSame(3, $employee->leaveBalances()->where('financial_year', 2026)->count());
+        $this->assertSame(3, $employee->leaveBalances()->where('financial_year', 2027)->count());
+    }
 }
