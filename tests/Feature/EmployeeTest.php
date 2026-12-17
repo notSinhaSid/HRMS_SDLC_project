@@ -310,4 +310,20 @@ class EmployeeTest extends TestCase
         $this->assertSame(3, $leaveBalances->count());
         $this->assertSame([2027], $leaveBalances->pluck('financial_year')->unique()->values()->all());
     }
+
+    public function test_active_scope_returns_only_active_employees(): void
+    {
+        $active_user = $this->makeUser(Role::EMPLOYEE, ['email' => 'active@hrms.com']);
+        $inactive_user = $this->makeUser(Role::EMPLOYEE, ['email' => 'inactive@hrms.com']);
+        $employee1 = Employee::factory()->create(['user_id' => $active_user->id]);
+        $employee2 = Employee::factory()->create(['user_id' => $inactive_user->id]);
+
+        $inactive_user->forceFill([
+            'status' => 'inactive',
+        ])->save();
+
+        $active_ids = Employee::active()->pluck('id')->all();
+
+        $this->assertSame([$employee1->id], $active_ids);
+    }
 }
