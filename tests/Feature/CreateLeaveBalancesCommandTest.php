@@ -27,4 +27,14 @@ class CreateLeaveBalancesCommandTest extends TestCase
         $this->assertDatabaseCount('leave_balances', 3);
         $this->assertSame(3, $employee->leaveBalances()->count());
     }
+
+    public function test_inactive_employee_gets_no_balances(): void 
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $user->forceFill(['status' => 'inactive'])->save();
+        $this->artisan('leave:create-balances')->assertSuccessful();
+        $this->assertDatabaseCount('leave_balances', 0);
+        $this->assertSame(0, $employee->leaveBalances()->count());
+    }
 }
