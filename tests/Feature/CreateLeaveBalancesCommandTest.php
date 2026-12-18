@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\Role;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreateUsers;
 use Tests\TestCase;
 
@@ -46,5 +47,23 @@ class CreateLeaveBalancesCommandTest extends TestCase
         $this->artisan('leave:create-balances')->assertSuccessful();
         $this->assertDatabaseCount('leave_balances', 3);
         $this->assertSame(3, $employee->leaveBalances()->count());
+    }
+
+    public static function invalidYears(): array
+    {
+        return [
+            'too short' => ['25'],
+            'not integer' => ['test'],
+            'too long' => ['202563'],
+        ];
+    }
+
+    #[DataProvider('invalidYears')]
+    public function test_invalid_year_is_rejected_by_balance_command(string $year): void
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $this->artisan("leave:create-balances {$year}")->assertFailed();
+        $this->assertDatabaseCount('leave_balances', 0);
     }
 }
