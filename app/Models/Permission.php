@@ -33,6 +33,14 @@ class Permission extends Model
 
     public const ATTENDANCE_VIEW_ALL_REQUEST = 'attendance.correction.view.all';
 
+    public const LEAVE_REQUEST_VIEW = 'leave.request.view';
+
+    public const LEAVE_REQUEST_CREATE = 'leave.request.apply';
+
+    public const LEAVE_REQUEST_REVIEW = 'leave.request.review';
+
+    public const LEAVE_REQUEST_CANCEL = 'leave.request.cancel';
+
     public static function employee(): array
     {
         return [
@@ -70,9 +78,25 @@ class Permission extends Model
         ];
     }
 
+    public static function leaveRequest(): array
+    {
+        return [
+            self::LEAVE_REQUEST_VIEW,
+            self::LEAVE_REQUEST_CREATE,
+            self::LEAVE_REQUEST_REVIEW,
+            self::LEAVE_REQUEST_CANCEL,
+        ];
+    }
+
     public static function slugs(): array
     {
-        return [...self::employee(), ...self::department(), ...self::designation(), ...self::attendanceCorrection()];
+        return [
+            ...self::employee(),
+            ...self::department(),
+            ...self::designation(),
+            ...self::attendanceCorrection(),
+            ...self::leaveRequest(),
+        ];
     }
 
     protected $fillable = ['name'];
