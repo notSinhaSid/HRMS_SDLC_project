@@ -32,7 +32,7 @@ class LeaveRequestController extends Controller
         try {
             $this->leaveRequestService->apply($request->user()->employee, $request->validated());
 
-            return redirect()->route('leave.applications.create')->with(['status' => __('messages.leave_requests.submit_success')]);
+            return redirect()->route('leave.applications.index')->with(['status' => __('messages.leave_requests.submit_success')]);
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
