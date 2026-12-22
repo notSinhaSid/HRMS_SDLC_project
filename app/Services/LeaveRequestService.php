@@ -11,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 
 class LeaveRequestService
 {
+    public function __construct(private LeaveBalanceService $leaveBalanceService) {}
+
     private function ensureBalanceIsEnough(Employee $employee, int $days, int $leaveTypeId, int $financialYear): void
     {
         $balance = $employee->leaveBalances()
@@ -29,11 +31,9 @@ class LeaveRequestService
         $startDate = Carbon::parse($data['start_date']);
         $endDate = Carbon::parse($data['end_date']);
         $days = (int) $startDate->diffInDays($endDate) + 1;
-        $service = app(LeaveBalanceService::class);
-        $financialYear = $service->financialYear($startDate);
+        $financialYear = $this->leaveBalanceService->financialYear($startDate);
         $this->ensureBalanceIsEnough($employee, $days, $data['leave_type_id'], $financialYear);
-        $leave = $employee->leaveRequests()->forceFill([
-            'employee_id' => $employee->id,
+        $leave = $employee->leaveRequests()->make()->forceFill([
             'leave_type_id' => $data['leave_type_id'],
             'start_date' => $startDate->toDateString(),
             'end_date' => $endDate->toDateString(),
