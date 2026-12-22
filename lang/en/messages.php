@@ -53,7 +53,7 @@ return [
     'leave_requests' => [
         'leave_must_be_in_current_financial_year' => 'Leave dates must fall within the current financial year (April to March).',
         'date_overlap' => 'These dates overlap with an existing leave request. Please choose different dates.',
-        'insufficient_balance' => 'You donot have enough balance under :name leaves',
+        'insufficient_balance' => "You don't have enough balance under :name leaves",
         'submit_success' => 'Applied successfully.',
         'submit_failure' => 'Failed to apply for leave. Try again.',
     ],
