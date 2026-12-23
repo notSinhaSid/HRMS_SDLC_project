@@ -56,4 +56,16 @@ class LeaveRequestApplyTest extends TestCase
         $this->assertSame(LeaveRequestStatus::Pending, $leaveRequest->status);
         $this->assertSame($leaveType->id, $leaveRequest->leave_type_id);
     }
+
+    public function test_one_day_leave_counts_as_one_day(): void
+    {
+        $employee = $this->createEmployeeWithBalance();
+        $leaveType = LeaveType::where('name', 'Sick')->firstOrFail();
+        $this->applyForLeave($employee->user, $leaveType->id, '2026-12-23', '2026-12-23', 'Cold')
+            ->assertRedirectToRoute('leave.applications.index')->assertSessionHasNoErrors();
+        $leaveRequest = $employee->leaveRequests()->firstOrFail();
+        $this->assertDatabaseCount('leave_requests', 1);
+        $this->assertSame(1, $leaveRequest->days);
+        $this->assertSame(LeaveRequestStatus::Pending, $leaveRequest->status);
+    }
 }
