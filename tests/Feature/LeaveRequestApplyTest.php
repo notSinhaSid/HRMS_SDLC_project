@@ -87,4 +87,16 @@ class LeaveRequestApplyTest extends TestCase
             ->assertRedirectBack()->assertSessionHasErrors('leave_type_id');
         $this->assertDatabaseEmpty('leave_requests');
     }
+
+    public function test_leave_without_balance_for_current_year_is_rejected(): void
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $leaveType = LeaveType::where('name', 'Sick')->firstOrFail();
+        app(LeaveBalanceService::class)->createBalances($employee, 2025);
+        $this->applyForLeave($user, $leaveType->id, '2026-12-23', '2026-12-30', 'Had high pressure')
+            ->assertRedirectBack()->assertSessionHasErrors('leave_type_id');
+        $this->assertDatabaseEmpty('leave_requests');
+        $this->assertSame(2025, $employee->leaveBalances()->firstOrFail()->financial_year);
+    }
 }
