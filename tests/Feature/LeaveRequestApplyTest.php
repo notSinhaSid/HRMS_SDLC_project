@@ -68,4 +68,23 @@ class LeaveRequestApplyTest extends TestCase
         $this->assertSame(1, $leaveRequest->days);
         $this->assertSame(LeaveRequestStatus::Pending, $leaveRequest->status);
     }
+
+    public function test_leave_request_days_equal_to_allocated_balance_are_allowed(): void
+    {
+        $employee = $this->createEmployeeWithBalance();
+        $leaveType = LeaveType::where('name', 'Sick')->firstOrFail();
+        $this->applyForLeave($employee->user, $leaveType->id, '2026-12-23', '2027-01-01', 'Severe cold and fever')
+            ->assertRedirectToRoute('leave.applications.index')->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('leave_requests', 1);
+
+    }
+
+    public function test_leave_more_than_allocated_balance_is_rejected(): void
+    {
+        $employee = $this->createEmployeeWithBalance();
+        $leaveType = LeaveType::where('name', 'Sick')->firstOrFail();
+        $this->applyForLeave($employee->user, $leaveType->id, '2026-12-23', '2027-01-02', 'Had high pressure')
+            ->assertRedirectBack()->assertSessionHasErrors('leave_type_id');
+        $this->assertDatabaseEmpty('leave_requests');
+    }
 }
