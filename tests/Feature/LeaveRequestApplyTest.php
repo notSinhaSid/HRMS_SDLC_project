@@ -1,0 +1,59 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\LeaveRequestStatus;
+use App\Models\Employee;
+use App\Models\LeaveType;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\LeaveBalanceService;
+use Carbon\Carbon;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreateUsers;
+use Tests\TestCase;
+
+class LeaveRequestApplyTest extends TestCase
+{
+    use CreateUsers, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(Carbon::create(2026, 12, 22, 10, 0, 0, 'Asia/Kolkata'));
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    private function createEmployeeWithBalance(): Employee
+    {
+        $user = $this->makeUser(Role::EMPLOYEE);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        app(LeaveBalanceService::class)->createBalances($employee, 2026);
+
+        return $employee;
+    }
+
+    private function applyForLeave(User $user, int $leaveTypeId, string $start_date, string $end_date, string $reason)
+    {
+        return $this->actingAs($user)->from(route('leave.applications.create'))->post(route('leave.applications.store'), [
+            'leave_type_id' => $leaveTypeId,
+            'start_date' => $start_date,
+            'end_date' => $end_date,
+            'reason' => $reason,
+        ]);
+    }
+
+    public function test_employee_can_apply_for_leave(): void
+    {
+        $employee = $this->createEmployeeWithBalance();
+        $leaveType = LeaveType::where('name', 'Casual')->firstOrFail();
+        $this->applyForLeave($employee->user, $leaveType->id, '2026-12-23', '2026-12-25', 'Holiday season')
+            ->assertRedirectToRoute('leave.applications.index')->assertSessionHasNoErrors();
+        $leaveRequest = $employee->leaveRequests()->firstOrFail();
+        $this->assertDatabaseCount('leave_requests', 1);
+        $this->assertSame(3, $leaveRequest->days);
+        $this->assertSame(LeaveRequestStatus::Pending, $leaveRequest->status);
+        $this->assertSame($leaveType->id, $leaveRequest->leave_type_id);
+    }
+}
