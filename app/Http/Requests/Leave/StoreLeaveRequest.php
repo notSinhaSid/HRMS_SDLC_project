@@ -50,8 +50,8 @@ class StoreLeaveRequest extends FormRequest
                 $startDate = Carbon::parse($this->input('start_date'), config('attendance.office_timezone'));
                 $endDate = Carbon::parse($this->input('end_date'), config('attendance.office_timezone'));
                 $overlaps = $employee->leaveRequests()
-                    ->where('start_date', '<=', $endDate->toDateString())
-                    ->where('end_date', '>=', $startDate->toDateString())
+                    ->whereDate('start_date', '<=', $endDate->toDateString())
+                    ->whereDate('end_date', '>=', $startDate->toDateString())
                     ->whereIn('status', [LeaveRequestStatus::Pending, LeaveRequestStatus::Approved])
                     ->exists();
 
