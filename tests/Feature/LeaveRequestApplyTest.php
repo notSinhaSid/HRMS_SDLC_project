@@ -11,6 +11,7 @@ use App\Services\LeaveBalanceService;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreateUsers;
 use Tests\TestCase;
 
@@ -98,5 +99,28 @@ class LeaveRequestApplyTest extends TestCase
             ->assertRedirectBack()->assertSessionHasErrors('leave_type_id');
         $this->assertDatabaseEmpty('leave_requests');
         $this->assertSame(2025, $employee->leaveBalances()->firstOrFail()->financial_year);
+    }
+
+    public static function overlappingDates(): array
+    {
+        return [
+            'overlaps start' => ['2026-12-27', '2026-12-28'],
+            'overlaps end' => ['2026-12-30', '2026-12-31'],
+            'inside' => ['2026-12-29', '2026-12-29'],
+            'wraps' => ['2026-12-27', '2026-12-31'],
+        ];
+    }
+
+    #[DataProvider('overlappingDates')]
+    public function test_overlapping_leave_is_rejected(string $startDate, string $endDate): void
+    {
+        $employee = $this->createEmployeeWithBalance();
+        $leaveType = LeaveType::where('name', 'Sick')->firstOrFail();
+        $this->applyForLeave($employee->user, $leaveType->id, '2026-12-28', '2026-12-30', 'ankel sprain')
+            ->assertRedirectToRoute('leave.applications.index')->assertSessionHasNoErrors();
+        $this->applyForLeave($employee->user, $leaveType->id, $startDate, $endDate, 'Sick leave')
+            ->assertRedirectBack()->assertSessionHasErrors('end_date');
+        $this->assertDatabaseCount('leave_requests', 1);
+
     }
 }
