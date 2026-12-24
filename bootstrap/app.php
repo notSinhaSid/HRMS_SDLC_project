@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'user-status-check' => EnsureUserIsActive::class,
             'has-employee' => EnsureUserHasEmployeeRecord::class,
         ]);
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
