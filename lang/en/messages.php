@@ -5,6 +5,8 @@ return [
         'invalid_credentials' => 'Invalid credentials',
         'deactivated' => 'Account deactivated. Contact Support',
         'lockedout' => 'Too many attempts. Try again in :seconds seconds.',
+        'login_success' => 'Login successful. Welcome back.',
+        'logout_success' => 'Logout successful.',
     ],
     'password' => [
         'email_not_found' => 'Email not found',
