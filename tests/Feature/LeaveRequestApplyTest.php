@@ -123,4 +123,27 @@ class LeaveRequestApplyTest extends TestCase
         $this->assertDatabaseCount('leave_requests', 1);
 
     }
+
+    public function test_after_rejection_leave_on_same_dates_can_be_applied(): void
+    {
+        $hr = $this->makeUser(Role::HR);
+        Employee::factory()->create(['user_id' => $hr->id]);
+        $employee = $this->createEmployeeWithBalance();
+        $leaveType = LeaveType::where('name', 'Sick')->firstOrFail();
+        $this->applyForLeave($employee->user, $leaveType->id, '2026-12-28', '2026-12-30', 'ankel sprain')
+            ->assertRedirectToRoute('leave.applications.index')->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('leave_requests', 1);
+        $leaveRequest = $employee->leaveRequests()->firstOrFail();
+        $leaveRequest->forceFill([
+            'status' => LeaveRequestStatus::Rejected->value,
+            'reviewed_by' => $hr->id,
+            'reviewed_at' => now(),
+        ])->save();
+        $this->applyForLeave($employee->user, $leaveType->id, '2026-12-28', '2026-12-30', 'Calf pain')
+            ->assertRedirectToRoute('leave.applications.index')->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('leave_requests', 2);
+        $newRequest = $employee->leaveRequests()->latest('id')->firstOrFail();
+        $this->assertSame(LeaveRequestStatus::Pending, $newRequest->status);
+        $this->assertSame(LeaveRequestStatus::Rejected, $leaveRequest->refresh()->status);
+    }
 }
