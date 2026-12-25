@@ -146,4 +146,22 @@ class LeaveRequestApplyTest extends TestCase
         $this->assertSame(LeaveRequestStatus::Pending, $newRequest->status);
         $this->assertSame(LeaveRequestStatus::Rejected, $leaveRequest->refresh()->status);
     }
+
+    public function test_leave_crossing_financial_year_is_rejected(): void
+    {
+        $employee = $this->createEmployeeWithBalance();
+        $leaveType = LeaveType::where('name', 'Sick')->firstOrFail();
+        $this->applyForLeave($employee->user, $leaveType->id, '2027-03-30', '2027-04-02', 'elbow fracture')
+            ->assertRedirectBack()->assertSessionHasErrors('start_date');
+        $this->assertDatabaseEmpty('leave_requests');
+    }
+
+    public function test_leave_outside_current_financial_year_is_rejected(): void
+    {
+        $employee = $this->createEmployeeWithBalance();
+        $leaveType = LeaveType::where('name', 'Sick')->firstOrFail();
+        $this->applyForLeave($employee->user, $leaveType->id, '2027-04-05', '2027-04-06', 'elbow fracture')
+            ->assertRedirectBack()->assertSessionHasErrors('start_date');
+        $this->assertDatabaseEmpty('leave_requests');
+    }
 }
