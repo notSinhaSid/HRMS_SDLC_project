@@ -8,15 +8,26 @@ use Illuminate\Database\Seeder;
 
 class RolePermissionSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
         $map = [
-            Role::HR => [...Permission::employee(), ...Permission::department(), ...Permission::designation(), ...Permission::attendanceCorrection()],
-            Role::MANAGER => [Permission::ATTENDANCE_CORRECTION_VIEW, Permission::ATTENDANCE_CORRECTION_UPDATE],
-            Role::EMPLOYEE => [],
+            Role::HR => [
+                ...Permission::employee(),
+                ...Permission::department(),
+                ...Permission::designation(),
+                ...Permission::attendanceCorrection(),
+                ...Permission::leaveRequest(),
+            ],
+            Role::MANAGER => [
+                Permission::ATTENDANCE_CORRECTION_VIEW,
+                Permission::ATTENDANCE_CORRECTION_UPDATE,
+                ...Permission::leaveRequest(),
+            ],
+            Role::EMPLOYEE => [
+                Permission::LEAVE_REQUEST_VIEW,
+                Permission::LEAVE_REQUEST_CREATE,
+                Permission::LEAVE_REQUEST_CANCEL,
+            ],
         ];
 
         foreach ($map as $roleName => $permissionNames) {

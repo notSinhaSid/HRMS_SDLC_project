@@ -50,4 +50,11 @@ return [
         'request_resolve_failure' => 'Failed to resolve request. Try again.',
         'request_check_out_before_check_in' => 'Check out time cannot be earlier than check in.',
     ],
+    'leave_requests' => [
+        'leave_must_be_in_current_financial_year' => 'Leave dates must fall within the current financial year (April to March).',
+        'date_overlap' => 'These dates overlap with an existing leave request. Please choose different dates.',
+        'insufficient_balance' => "You don't have enough balance under :name leaves",
+        'submit_success' => 'Applied successfully.',
+        'submit_failure' => 'Failed to apply for leave. Try again.',
+    ],
 ];

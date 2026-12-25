@@ -8,6 +8,7 @@ use App\Http\Controllers\Department\DepartmentController;
 use App\Http\Controllers\Designation\DesignationController;
 use App\Http\Controllers\Employee\EmployeeController;
 use App\Http\Controllers\Employee\ProfileController;
+use App\Http\Controllers\Leave\LeaveRequestController;
 use App\Http\Controllers\User\UserController;
 use App\Http\Middleware\NoCache;
 use Illuminate\Support\Facades\Route;
@@ -64,4 +65,12 @@ Route::middleware(['auth', NoCache::class, 'user-status-check', 'force-change-pa
         ->name('attendance.corrections.index')->middleware(['has-employee', 'can:attendance.correction.view']);
     Route::patch('attendance/review/{correction}', [AttendanceCorrectionController::class, 'update'])
         ->name('attendance.corrections.update')->middleware(['has-employee', 'can:attendance.correction.update']);
+
+    // leave application
+    Route::get('leave', [LeaveRequestController::class, 'index'])
+        ->name('leave.applications.index')->middleware(['has-employee', 'can:leave.request.view']);
+    Route::get('leave/apply', [LeaveRequestController::class, 'create'])
+        ->name('leave.applications.create')->middleware(['has-employee', 'can:leave.request.apply']);
+    Route::post('leave/apply', [LeaveRequestController::class, 'store'])
+        ->name('leave.applications.store')->middleware(['has-employee', 'can:leave.request.apply']);
 });

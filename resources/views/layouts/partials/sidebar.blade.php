@@ -24,6 +24,13 @@
                         <i class="bi bi-calendar-date"></i> Attendance
                     </a>
                 </li>
+                @can('leave.request.view')
+                    <li>
+                        <a href="{{ route('leave.applications.index') }}" class="nav-link {{ request()->routeIs('leave.applications.*') ? 'active' : '' }}">
+                            <i class="bi bi-airplane"></i> Leaves
+                        </a>
+                    </li>
+                @endcan
             @endif
         </ul>
 

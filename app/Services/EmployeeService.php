@@ -7,12 +7,18 @@ use Illuminate\Support\Facades\DB;
 
 class EmployeeService
 {
+    public function __construct(private LeaveBalanceService $leaveBalanceService) {}
+
     public function store(array $data): Employee
     {
         return DB::transaction(function () use ($data) {
             $employee = new Employee;
             $employee->forceFill($data)->save();
             $employee->forceFill(['employee_code' => sprintf('EMP%04d', $employee->id)])->save();
+            $this->leaveBalanceService->createBalances(
+                $employee,
+                $this->leaveBalanceService->financialYear(now(config('attendance.office_timezone')))
+            );
 
             return $employee;
         });
