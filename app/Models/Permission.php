@@ -35,6 +35,8 @@ class Permission extends Model
 
     public const LEAVE_REQUEST_VIEW = 'leave.request.view';
 
+    public const LEAVE_REQUEST_VIEW_ALL = 'leave.request.view.all';
+
     public const LEAVE_REQUEST_CREATE = 'leave.request.apply';
 
     public const LEAVE_REQUEST_REVIEW = 'leave.request.review';
@@ -82,6 +84,7 @@ class Permission extends Model
     {
         return [
             self::LEAVE_REQUEST_VIEW,
+            self::LEAVE_REQUEST_VIEW_ALL,
             self::LEAVE_REQUEST_CREATE,
             self::LEAVE_REQUEST_REVIEW,
             self::LEAVE_REQUEST_CANCEL,
