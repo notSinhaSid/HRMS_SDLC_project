@@ -73,4 +73,6 @@ Route::middleware(['auth', NoCache::class, 'user-status-check', 'force-change-pa
         ->name('leave.applications.create')->middleware(['has-employee', 'can:leave.request.apply']);
     Route::post('leave/apply', [LeaveRequestController::class, 'store'])
         ->name('leave.applications.store')->middleware(['has-employee', 'can:leave.request.apply']);
+    Route::patch('leave/review/{leaveRequest}', [LeaveRequestController::class, 'update'])
+        ->name('leave.applications.update')->middleware(['has-employee', 'can:leave.request.review']);
 });
