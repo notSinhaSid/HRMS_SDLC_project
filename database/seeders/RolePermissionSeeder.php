@@ -21,7 +21,9 @@ class RolePermissionSeeder extends Seeder
             Role::MANAGER => [
                 Permission::ATTENDANCE_CORRECTION_VIEW,
                 Permission::ATTENDANCE_CORRECTION_UPDATE,
-                ...Permission::leaveRequest(),
+                Permission::LEAVE_REQUEST_CREATE,
+                Permission::LEAVE_REQUEST_CANCEL,
+                Permission::LEAVE_REQUEST_REVIEW,
             ],
             Role::EMPLOYEE => [
                 Permission::LEAVE_REQUEST_VIEW,
