@@ -56,7 +56,11 @@ return [
         'leave_must_be_in_current_financial_year' => 'Leave dates must fall within the current financial year (April to March).',
         'date_overlap' => 'These dates overlap with an existing leave request. Please choose different dates.',
         'insufficient_balance' => "You don't have enough balance under :name leaves",
+        'insufficient_balance_for_review' => 'The employee does not have sufficient :name leave balance.',
         'submit_success' => 'Applied successfully.',
         'submit_failure' => 'Failed to apply for leave. Try again.',
+        'already_resolved' => 'The request has already been resolved.',
+        'review_failure' => 'Failed to resolve request. Please try again.',
+        'review_success' => 'Leave request has been resolved.'
     ],
 ];
